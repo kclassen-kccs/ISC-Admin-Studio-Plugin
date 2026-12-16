@@ -40,6 +40,7 @@ import {
   commonlyHeldEntitlementIds,
   resolveEntitlementDisplayInfo,
   ROLE_SCAN_COMMON_THRESHOLD,
+  identityAttributeList,
 } from "./roleShared";
 import { fetchCommonAccessRoleSummaries, enableRoleCommonAccess } from "./roleCommonAccess";
 import { patchRoleEntitlements } from "./roleDimensions";
@@ -79,8 +80,6 @@ async function updateRoleScan(scanId, patch) {
  * read every member's held entitlements straight off the page it already
  * fetched instead of a separate per-identity REST call for each one.
  */
-const PUBLIC_IDENTITY_ATTRIBUTE_KEYS = ["manager", "jobTitle", "department", "country", "location"];
-
 export async function searchAllIdentities({ query = "*", pageSize = 250, onPage, includeAccess = false, accessTypes = null } = {}) {
   const identities = [];
   let searchAfter = null;
@@ -105,7 +104,7 @@ export async function searchAllIdentities({ query = "*", pageSize = 250, onPage,
         status: attrsMap.cloudLifecycleState || null,
         identityState: attrsMap.identityState || null,
         manager: doc.manager ? { id: doc.manager.id, name: doc.manager.name } : null,
-        attributes: PUBLIC_IDENTITY_ATTRIBUTE_KEYS.map((key) => ({ key, value: attrsMap[key] ?? null })),
+        attributes: identityAttributeList(attrsMap),
       };
       if (accessTypes) {
         const wanted = new Set(accessTypes);

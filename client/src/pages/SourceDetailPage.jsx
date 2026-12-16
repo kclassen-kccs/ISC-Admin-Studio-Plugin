@@ -5,7 +5,7 @@ import {
   Database, Key, Server, History, Users, Zap, Info, LayoutGrid, Plus, Trash2, Wand2,
   RotateCcw, UserX, KeyRound, ClipboardList, ChevronLeft, ChevronRight, Asterisk, Pencil, X,
   UserCog, Table2, RefreshCw, Link, Braces, Tags, Layers, ChevronDown, ListTree, ChevronsUpDown, ChevronsDownUp,
-  Boxes, PlugZap, Code, Cloud, ScrollText, Activity, Play, Printer,
+  Boxes, PlugZap, Code, Cloud, ScrollText, Activity, Play, Printer, GitMerge,
 } from "lucide-react";
 import { RawJsonPanel, buildPatchOps } from "../components/RawJsonPanel";
 import { jsonParseError } from "../components/JsonEditor";
@@ -21,14 +21,14 @@ import {
   listSourceDatasets, aggregateSourceDataset, updateSourceDataset,
   listSourceSchemas, updateSourceSchema,
   listSourceResources, updateSourceResource,
-  listSourceProvisioningPolicies, getSourceProvisioningPolicy, updateSourceProvisioningPolicy, isEditableAccountSourceType,
+  listSourceProvisioningPolicies, getSourceProvisioningPolicy, updateSourceProvisioningPolicy, isEditableAccountSourceType, isDelimitedFileSourceType,
   generateSourceDescription, updateSourceDescription, updateSource, listIdentities, getSourceIdentityProfile, deleteSource, deleteIdentityProfile, processIdentityProfile,
   createIdentityProfileForSource, syncSourceIdentityProfile, getSourceAccountSchema,
   detectSourceSchema, setSourceSchemaUid, syncSourceProvisioningPolicies, getCredentials,
   updateEntitlement, generateAllEntitlementDescriptions, exportSourceAccounts, generateSourceData, loadAccountsFile,
   bulkTagEntitlementMetadata, testSourceConfiguration, getManagedCluster, listManagedClientsForCluster, listConnectorRules,
   listConnectorCustomizers, isSaasSource,
-  setSourceDeleteThreshold,
+  setSourceDeleteThreshold, getSourceCorrelationConfig, updateSourceCorrelationConfig, listIdentityAttributes,
 } from "../lib/sailpoint";
 import { toCsv } from "../lib/csv";
 import { AddSailPointUserPill, isIscAdminsSource } from "../components/SailPointIcon";
@@ -2431,6 +2431,133 @@ function SchemaPanel({ sourceId, sourceType, sourceName }) {
   );
 }
 
+// ─── Correlation panel ───────────────────────────────────────────────────────
+// Which account fields ISC matches against which identity attributes to link
+// an aggregated account to its identity. ISC tries the pairs in order and
+// stops at the first match.
+
+const CORRELATION_MAX = 5;
+const SELECT_CLASS = "w-full text-sm text-gray-900 border border-gray-200 rounded-lg px-2 py-2 bg-white outline-none focus:border-blue-400 min-w-0";
+
+function CorrelationPanel({ sourceId }) {
+  const queryClient = useQueryClient();
+  const config = useQuery({ queryKey: ["correlation-config", sourceId], queryFn: () => getSourceCorrelationConfig(sourceId) });
+  const schema = useQuery({ queryKey: ["source-account-schema", sourceId], queryFn: () => getSourceAccountSchema(sourceId) });
+  const identityAttrs = useQuery({ queryKey: ["identity-attributes"], queryFn: listIdentityAttributes, staleTime: 5 * 60 * 1000 });
+  const [rows, setRows] = useState(null);
+
+  useEffect(() => {
+    if (config.data && rows === null) setRows((config.data.attributeAssignments || []).map((a) => ({ ...a })));
+  }, [config.data, rows]);
+
+  const accountFields = useMemo(() => (schema.data?.attributes || []).map((a) => a.name).sort((a, b) => a.localeCompare(b)), [schema.data]);
+  const identityOptions = useMemo(
+    () => (Array.isArray(identityAttrs.data) ? identityAttrs.data : []).map((a) => ({ name: a.name, label: a.displayName || a.name })),
+    [identityAttrs.data]
+  );
+
+  const save = useMutation({
+    mutationFn: () => updateSourceCorrelationConfig(sourceId, { ...config.data, attributeAssignments: rows }),
+    onSuccess: (saved) => {
+      toast.success("Correlation saved");
+      queryClient.setQueryData(["correlation-config", sourceId], saved);
+      setRows((saved?.attributeAssignments || []).map((a) => ({ ...a })));
+    },
+    onError: (err) => toast.error(err.response?.data?.error || err.message, { duration: 8000 }),
+  });
+
+  const loading = config.isLoading || schema.isLoading || identityAttrs.isLoading;
+  const error = config.error || schema.error || identityAttrs.error;
+  const list = rows || [];
+  const original = config.data?.attributeAssignments || [];
+  const key = (a) => `${a.value}|${a.property}|${!!a.ignoreCase}`;
+  const dirty = rows !== null && (list.length !== original.length || list.some((a, i) => key(a) !== key(original[i] || {})));
+  const incomplete = list.some((a) => !a.value || !a.property);
+  const duplicate = new Set(list.map((a) => `${a.value}|${a.property}`)).size !== list.length;
+  const overLimit = list.length > CORRELATION_MAX;
+
+  const update = (i, patch) => setRows((prev) => prev.map((a, idx) => (idx === i ? { ...a, ...patch } : a)));
+  const move = (i, dir) => setRows((prev) => {
+    const next = [...prev];
+    const j = i + dir;
+    if (j < 0 || j >= next.length) return prev;
+    [next[i], next[j]] = [next[j], next[i]];
+    return next;
+  });
+  // Keeps a saved field or attribute visible even if it's no longer in the
+  // schema / attribute list, so the row never silently changes.
+  const withCurrent = (opts, current) => (current && !opts.includes(current) ? [current, ...opts] : opts);
+
+  return (
+    <div className="px-4 py-4">
+      <p className="text-sm font-medium text-gray-900">Account correlation</p>
+      <p className="text-xs text-gray-500 mt-0.5 mb-4">
+        Match up to {CORRELATION_MAX} of this source's account fields to identity attributes. During aggregation ISC tries each pair in order and links the account to the first identity whose attribute equals the account's field.
+      </p>
+      {error && <ErrorBox message={error.response?.data?.error || error.message} />}
+      {loading && <SkeletonList rows={3} />}
+      {!loading && !error && rows !== null && (
+        <>
+          {list.length === 0 && (
+            <EmptyState icon={GitMerge} title="No correlation" subtitle="Accounts from this source won't be linked to identities automatically until a pair is added." />
+          )}
+          {list.length > 0 && (
+            <div className="hidden md:grid grid-cols-[2rem_1fr_1.25rem_1fr_6rem_4.5rem] gap-2 px-1 mb-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">
+              <span>#</span><span>Account field</span><span /><span>Identity attribute</span><span>Ignore case</span><span />
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            {list.map((a, i) => (
+              <div key={i} className="grid grid-cols-[2rem_1fr_1.25rem_1fr] md:grid-cols-[2rem_1fr_1.25rem_1fr_6rem_4.5rem] items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-1 py-2">
+                <span className="text-xs font-semibold text-gray-400 text-center">{i + 1}</span>
+                <select value={a.value || ""} onChange={(e) => update(i, { value: e.target.value })} className={SELECT_CLASS} aria-label={`Account field ${i + 1}`}>
+                  <option value="">Choose a field…</option>
+                  {withCurrent(accountFields, a.value).map((f) => <option key={f} value={f}>{f}</option>)}
+                </select>
+                <span className="text-gray-400 text-center" aria-hidden="true">=</span>
+                <select value={a.property || ""} onChange={(e) => update(i, { property: e.target.value })} className={SELECT_CLASS} aria-label={`Identity attribute ${i + 1}`}>
+                  <option value="">Choose an attribute…</option>
+                  {a.property && !identityOptions.some((o) => o.name === a.property) && <option value={a.property}>{a.property}</option>}
+                  {identityOptions.map((o) => <option key={o.name} value={o.name}>{o.label}{o.label !== o.name ? ` (${o.name})` : ""}</option>)}
+                </select>
+                <label className="col-start-2 md:col-start-auto flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+                  <input type="checkbox" checked={!!a.ignoreCase} onChange={(e) => update(i, { ignoreCase: e.target.checked })} className="w-4 h-4 rounded border-gray-300" />
+                  <span className="md:hidden">Ignore case</span>
+                </label>
+                <div className="col-start-4 md:col-start-auto flex items-center justify-end gap-0.5">
+                  <button type="button" title="Try earlier" onClick={() => move(i, -1)} disabled={i === 0} className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"><ChevronDown size={15} className="rotate-180" /></button>
+                  <button type="button" title="Try later" onClick={() => move(i, 1)} disabled={i === list.length - 1} className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"><ChevronDown size={15} /></button>
+                  <button type="button" title="Remove" onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))} className="p-1 text-gray-400 hover:text-red-600"><Trash2 size={15} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {overLimit && (
+            <p className="text-xs text-amber-700 mt-3">This source has {list.length} pairs; remove {list.length - CORRELATION_MAX} to save (the limit here is {CORRELATION_MAX}).</p>
+          )}
+          {duplicate && <p className="text-xs text-amber-700 mt-3">The same field and attribute pair appears twice.</p>}
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <OutlineButton
+              onClick={() => setRows((prev) => [...prev, { value: "", property: "", ignoreCase: false, operation: "EQ", complex: false }])}
+              disabled={list.length >= CORRELATION_MAX}
+            >
+              <span className="flex items-center gap-1.5"><Plus size={14} /> Add pair{list.length >= CORRELATION_MAX ? ` (max ${CORRELATION_MAX})` : ""}</span>
+            </OutlineButton>
+            {dirty && (
+              <OutlineButton onClick={() => setRows(original.map((x) => ({ ...x })))} disabled={save.isPending}>Discard changes</OutlineButton>
+            )}
+            <div className="ml-auto w-40">
+              <PrimaryButton onClick={() => save.mutate()} loading={save.isPending} disabled={!dirty || incomplete || duplicate || overLimit}>
+                Save
+              </PrimaryButton>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ─── Connector Rules panel ────────────────────────────────────────────────────
 // Connector rules are tenant-wide in ISC (there's no per-source list), so
 // this shows every rule, floating the ones this source references — its
@@ -2808,6 +2935,7 @@ const SECTIONS = [
   { key: "history", label: "Aggregation History", Icon: History },
   { key: "provisioning", label: "Provisioning Policies", Icon: ClipboardList },
   { key: "identityProfile", label: "Identity Profile", Icon: UserCog },
+  { key: "correlation", label: "Correlation", Icon: GitMerge },
   { key: "rules", label: "Connector Rules", Icon: Code },
   { key: "customizers", label: "Connector Customizers", Icon: Cloud },
   { key: "logs", label: "Logs", Icon: ScrollText },
@@ -2856,18 +2984,44 @@ export default function SourceDetailPage() {
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
 
+  // Delimited File sources aggregate the CSV picked in the prompt below:
+  // { kind: "accounts" | "unoptimized" | "entitlements", file }.
+  const [aggregatePrompt, setAggregatePrompt] = useState(null);
   const aggregateEntitlements = useMutation({
-    mutationFn: () => aggregateSourceEntitlements(id),
-    onSuccess: () => toast.success("Entitlement aggregation started"),
+    mutationFn: (file) => aggregateSourceEntitlements(id, file || null),
+    onSuccess: (_data, file) => {
+      toast.success(file ? `Entitlement aggregation started from ${file.name}` : "Entitlement aggregation started");
+      setAggregatePrompt(null);
+    },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
 
   const aggregateAccounts = useMutation({
-    mutationFn: (disableOptimization) => aggregateSourceAccounts(id, disableOptimization),
-    onSuccess: (_data, disableOptimization) =>
-      toast.success(disableOptimization ? "Unoptimized aggregation started" : "User aggregation started"),
+    mutationFn: ({ unoptimized, file }) => aggregateSourceAccounts(id, unoptimized, file || null),
+    onSuccess: (_data, { unoptimized, file }) => {
+      const what = unoptimized ? "Unoptimized aggregation" : "User aggregation";
+      toast.success(file ? `${what} started from ${file.name}` : `${what} started`);
+      setAggregatePrompt(null);
+    },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
+
+  function startAggregation(kind) {
+    if (isDelimitedFileSourceType(data?.type)) {
+      setAggregatePrompt({ kind, file: null });
+    } else if (kind === "entitlements") {
+      aggregateEntitlements.mutate(null);
+    } else {
+      aggregateAccounts.mutate({ unoptimized: kind === "unoptimized", file: null });
+    }
+  }
+
+  function runPromptedAggregation() {
+    const { kind, file } = aggregatePrompt || {};
+    if (!file) return;
+    if (kind === "entitlements") aggregateEntitlements.mutate(file);
+    else aggregateAccounts.mutate({ unoptimized: kind === "unoptimized", file });
+  }
 
   // Connector "test configuration" check. ISC answers 200 for both outcomes
   // (status SUCCESS or FAILURE with the connector's own details), so the
@@ -2983,22 +3137,22 @@ export default function SourceDetailPage() {
               <IconButton
                 icon={Users}
                 title="User Aggregation"
-                onClick={() => aggregateAccounts.mutate(false)}
-                loading={aggregateAccounts.isPending && aggregateAccounts.variables === false}
+                onClick={() => startAggregation("accounts")}
+                loading={aggregateAccounts.isPending && !aggregateAccounts.variables?.unoptimized}
                 disabled={aggregateAccounts.isPending || aggregateEntitlements.isPending}
               />
               <IconButton
                 icon={Key}
                 title="Entitlement Aggregation"
-                onClick={() => aggregateEntitlements.mutate()}
+                onClick={() => startAggregation("entitlements")}
                 loading={aggregateEntitlements.isPending}
                 disabled={aggregateAccounts.isPending || aggregateEntitlements.isPending}
               />
               <IconButton
                 icon={Zap}
                 title="Unoptimized Aggregation"
-                onClick={() => aggregateAccounts.mutate(true)}
-                loading={aggregateAccounts.isPending && aggregateAccounts.variables === true}
+                onClick={() => startAggregation("unoptimized")}
+                loading={aggregateAccounts.isPending && !!aggregateAccounts.variables?.unoptimized}
                 disabled={aggregateAccounts.isPending || aggregateEntitlements.isPending}
               />
               <IconButton
@@ -3049,6 +3203,38 @@ export default function SourceDetailPage() {
           message={testResult.message}
           onClose={() => setTestResult(null)}
         />
+      )}
+
+      {aggregatePrompt && (
+        <ConfirmModal
+          title={
+            aggregatePrompt.kind === "entitlements" ? "Entitlement aggregation" :
+            aggregatePrompt.kind === "unoptimized" ? "Unoptimized aggregation" :
+            "User aggregation"
+          }
+          message={`"${data?.name}" is a Delimited File source. Choose the ${
+            aggregatePrompt.kind === "entitlements" ? "entitlements" : "accounts"
+          } CSV file to aggregate.`}
+          confirmLabel="Aggregate"
+          confirmDisabled={!aggregatePrompt.file}
+          pending={aggregateAccounts.isPending || aggregateEntitlements.isPending}
+          onConfirm={runPromptedAggregation}
+          onCancel={() => setAggregatePrompt(null)}
+        >
+          <Field label="File">
+            <input
+              type="file"
+              accept=".csv,text/csv,text/plain"
+              onChange={(e) => setAggregatePrompt((prev) => ({ ...prev, file: e.target.files?.[0] || null }))}
+              className="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+            />
+          </Field>
+          {aggregatePrompt.file && (
+            <p className="text-xs text-gray-500 -mt-2 mb-4">
+              {aggregatePrompt.file.name} · {Math.max(1, Math.round(aggregatePrompt.file.size / 1024)).toLocaleString()} KB
+            </p>
+          )}
+        </ConfirmModal>
       )}
 
       {resetConfirm && (
@@ -3157,6 +3343,7 @@ export default function SourceDetailPage() {
               {section === "history" && <AggregationHistoryPanel sourceId={id} />}
               {section === "provisioning" && <ProvisioningPoliciesPanel sourceId={id} />}
               {section === "identityProfile" && <IdentityProfilePanel sourceId={id} />}
+              {section === "correlation" && <CorrelationPanel sourceId={id} />}
               {section === "json" && (
                 <RawJsonPanel data={data} resource="sources" objectId={id} invalidateKeys={[["source", id], ["sources"]]} />
               )}

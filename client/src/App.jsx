@@ -7,16 +7,18 @@ import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { ThemeProvider, useTheme } from "./hooks/useTheme";
 import { useBrandColors } from "./hooks/useBrandColors";
 import { setJsonEditMode } from "./lib/jsonEditMode";
+import { FEATURES } from "./lib/features";
 import { NavDrawerProvider } from "./hooks/useNavDrawer";
 import { SideNav, MobileNavDrawer } from "./components/Nav";
 import { RouteErrorBoundary } from "./components/ErrorBoundary";
-import { getUserPreferences } from "./lib/sailpoint";
 import { Spinner } from "./components/ui";
 
-import HomePage from "./pages/HomePage";
 // Pages load on demand so each feature area (Browsing, Role Mining, Studio
-// Settings, Tools) and its heavy deps (jsPDF, JSZip) stay out of the first load.
+// Settings, Tools) and its heavy deps (jsPDF, JSZip, the SailPoint client)
+// stay out of the first load. The App Shell gives up if that first script
+// is the whole application.
 const page = (load, name = "default") => lazy(() => load().then((m) => ({ default: m[name] })));
+const HomePage = page(() => import("./pages/HomePage"));
 const IdentitiesPage = page(() => import("./pages/IdentitiesPage"));
 const IdentityDetailPage = page(() => import("./pages/IdentityDetailPage"));
 const SourcesPage = page(() => import("./pages/SourcesPage"));
@@ -105,7 +107,7 @@ function UserPreferencesSync() {
   const { mode, setMode } = useTheme();
   const { data } = useQuery({
     queryKey: ["user-preferences"],
-    queryFn: getUserPreferences,
+    queryFn: () => import("./lib/sailpoint").then((m) => m.getUserPreferences()),
     enabled: !!session,
     staleTime: Infinity,
   });
@@ -167,7 +169,7 @@ function AppRoutes() {
   }
 
   return (
-    <div className="min-h-screen flex md:bg-gray-100">
+    <div className="min-h-screen flex md:bg-gray-100 brand-canvas">
       <SideNav />
       <MobileNavDrawer />
       <div className="flex-1 flex justify-center">
@@ -246,11 +248,15 @@ function AppRoutes() {
             <Route path="/studio-settings/schema-analysis" element={<SchemaAnalysisPage />} />
             <Route path="/studio-settings/preferences" element={<PreferencesPage />} />
             <Route path="/studio-settings/user-certifications" element={<UserCertificationsPage />} />
-            <Route path="/backup-restore" element={<Navigate to="/backup-restore/backup" replace />} />
-            <Route path="/backup-restore/backup" element={<BackupPage />} />
-            <Route path="/backup-restore/restore" element={<RestorePage />} />
-            <Route path="/backup-restore/backup-offline-sources" element={<BackupOfflineSourcesPage />} />
-            <Route path="/backup-restore/restore-offline-source" element={<RestoreOfflineSourcePage />} />
+            {FEATURES.backupRestore && (
+              <>
+                <Route path="/backup-restore" element={<Navigate to="/backup-restore/backup" replace />} />
+                <Route path="/backup-restore/backup" element={<BackupPage />} />
+                <Route path="/backup-restore/restore" element={<RestorePage />} />
+                <Route path="/backup-restore/backup-offline-sources" element={<BackupOfflineSourcesPage />} />
+                <Route path="/backup-restore/restore-offline-source" element={<RestoreOfflineSourcePage />} />
+              </>
+            )}
             {/* Old /insights/* URLs, kept as redirects so any saved/shared links still work. */}
             <Route path="/insights" element={<Navigate to="/role-mining/roles" replace />} />
             <Route path="/insights/roles" element={<Navigate to="/role-mining/roles" replace />} />

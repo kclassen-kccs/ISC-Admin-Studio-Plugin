@@ -27,34 +27,29 @@ function readableOn(hex) {
 
 // The app's name plate, across the top of Home. Plain display, not a link:
 // the App Shell already signed the user in and scoped the token, so there is
-// no auth state to signal. It wears the tenant's own instance badge colour
-// from ISC's branding page (with black or white text, whichever reads on
-// it); a tenant with no badge gets the tenant's ISC brand blue instead
-// (see index.css).
+// no auth state to signal. It wears the tenant's ISC brand button colour,
+// with text that reads on it (see index.css); the tenant's instance badge,
+// when it shows one, sits under the name in the badge's own colour.
 function AdminStudioBanner({ session, badge }) {
   const badgeColor = badge?.color || null;
-  const fg = badgeColor ? readableOn(badgeColor) : undefined;
-  const subtitle = badge?.name || session?.siteName || session?.tenant || null;
+  const subtitle = badge ? null : session?.siteName || session?.tenant || null;
   return (
-    <div
-      className={`mx-4 mt-4 mb-2 flex items-center justify-center gap-4 rounded-2xl border px-6 py-4 ${
-        badgeColor ? "" : "border-blue-200 bg-blue-50"
-      }`}
-      style={badgeColor ? { backgroundColor: badgeColor, borderColor: badgeColor, color: fg } : undefined}
-    >
-      <ShieldCheck size={40} strokeWidth={2} className={badgeColor ? "flex-shrink-0" : "text-blue-600 flex-shrink-0"} />
+    <div className="mx-4 mt-4 mb-2 flex items-center justify-center gap-4 rounded-2xl bg-blue-600 brand-hero text-white px-6 py-4">
+      <ShieldCheck size={40} strokeWidth={2} className="flex-shrink-0" />
       <div className="flex flex-col items-center min-w-0">
-        <span className={`text-2xl md:text-3xl font-bold leading-tight tracking-tight ${badgeColor ? "" : "text-blue-700"}`}>
-          Admin Studio
-        </span>
-        {subtitle && (
+        <span className="text-2xl md:text-3xl font-bold leading-tight tracking-tight">Admin Studio</span>
+        {badge && (
           <span
-            className={`text-sm leading-tight truncate mt-0.5 opacity-80 ${badgeColor ? "" : "text-blue-700"}`}
-            title={badge ? `Instance badge — ${badge.name}` : undefined}
+            className={`mt-1 max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-semibold leading-tight ${
+              badgeColor ? "" : "bg-white/20"
+            }`}
+            style={badgeColor ? { backgroundColor: badgeColor, color: readableOn(badgeColor) } : undefined}
+            title={`Instance badge — ${badge.name}`}
           >
-            {subtitle}
+            {badge.name}
           </span>
         )}
+        {subtitle && <span className="text-sm leading-tight truncate mt-0.5 opacity-80">{subtitle}</span>}
       </div>
     </div>
   );

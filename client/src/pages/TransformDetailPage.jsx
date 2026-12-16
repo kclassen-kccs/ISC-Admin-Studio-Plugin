@@ -1,22 +1,29 @@
 import { useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FunctionSquare, Info, Braces, Pencil, FlaskConical, Play } from "lucide-react";
+import { FunctionSquare, Info, Braces, Pencil, FlaskConical, Play, Trash2, Wand2, Link2, ListTree } from "lucide-react";
 import toast from "react-hot-toast";
 import { getTransform, updateTransform, listTransforms, fetchAllPages } from "../lib/sailpoint";
 import { collectTransformInputs, evaluateTransform } from "../lib/transformEval";
+import { loadTransformUtilization } from "../lib/transformUsage";
+import { outlineTransform } from "../lib/transformGuide";
 import { useUrlState } from "../hooks/useUrlState";
 import { TopBar } from "../components/TopBar";
 import {
   InfoRow, SkeletonList, ErrorBox, IconButton, PrimaryButton, OutlineButton, Field, Input,
 } from "../components/ui";
 import { JSON_EDITOR_STYLE, highlightJson, escapeHtml, jsonParseError } from "../components/JsonEditor";
+import { DeleteTransformsModal } from "../components/DeleteTransformsModal";
+import { GuidedCreateTransformModal } from "../components/GuidedCreateTransformModal";
+import { TransformOutline } from "../components/TransformOutline";
 import { JsonEditTabs } from "../components/JsonTree";
 
 const SECTIONS = [
   { key: "details", label: "Details", Icon: Info },
+  { key: "summary", label: "Outline", Icon: ListTree },
   { key: "json", label: "JSON", Icon: Braces },
   { key: "test", label: "Test", Icon: FlaskConical },
+  { key: "utilization", label: "Utilization", Icon: Link2 },
 ];
 
 // ISC's PUT /transforms/{id} takes { name, type, attributes } and treats
@@ -233,10 +240,79 @@ function TestPanel({ transform }) {
   );
 }
 
+function SummaryPanel({ transform, onEdit }) {
+  const outline = useMemo(() => outlineTransform(transform), [transform]);
+  return (
+    <div className="px-4 py-4">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <p className="text-xs text-gray-500">How this transform works, in plain English.</p>
+        <OutlineButton className="!w-auto flex-shrink-0" onClick={onEdit}>Outline Edit</OutlineButton>
+      </div>
+      <div className="border border-gray-100 rounded-xl p-3">
+        <TransformOutline node={outline} />
+      </div>
+    </div>
+  );
+}
+
+function UtilizationPanel({ transform }) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["transform-utilization", transform.id, transform.name],
+    queryFn: () => loadTransformUtilization(transform),
+  });
+  const hits = [...(data?.hits || [])].sort((a, b) =>
+    `${a.kind} ${a.where} ${a.detail}`.localeCompare(`${b.kind} ${b.where} ${b.detail}`, undefined, { sensitivity: "base" })
+  );
+
+  if (isLoading) {
+    return (
+      <div className="px-4 py-4">
+        <p className="text-xs text-gray-400 mb-3">Checking identity profiles, source create profiles, and other transforms…</p>
+        <SkeletonList rows={4} />
+      </div>
+    );
+  }
+  if (error) return <ErrorBox message={error.message} onRetry={refetch} />;
+
+  return (
+    <div className="px-4 py-4">
+      <p className="text-xs text-gray-500 mb-3">
+        Places that reference "{transform.name}". An identity profile or source create profile that still lists it will break if this transform is deleted.
+      </p>
+      {data?.unread?.length > 0 && (
+        <p className="text-xs text-amber-700 mb-3">
+          Couldn't read create profiles for {data.unread.join(", ")}.
+        </p>
+      )}
+      {hits.length === 0 ? (
+        <p className="text-sm text-gray-500">Not used by an identity profile, a source create profile, or another transform.</p>
+      ) : (
+        <div className="border border-gray-100 rounded-xl overflow-hidden divide-y divide-gray-100">
+          {hits.map((hit) => (
+            <div key={`${hit.kind}|${hit.where}|${hit.detail}`} className="px-3 py-2.5">
+              <p className="text-sm text-gray-900">{hit.where}</p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {hit.kind}{hit.detail ? ` · ${hit.detail}` : ""}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function TransformDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [section, setSection] = useUrlState("tab", "details");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const transforms = useQuery({
+    queryKey: ["transforms"],
+    queryFn: () => fetchAllPages((page) => listTransforms(page)),
+    enabled: guideOpen,
+  });
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["transform", id],
@@ -245,7 +321,21 @@ export default function TransformDetailPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-white">
-      <TopBar title="Transform" onBack={() => navigate(-1)} />
+      <TopBar
+        title="Transform"
+        onBack={() => navigate(-1)}
+        action={data && (
+          <>
+            <IconButton icon={Wand2} title="Outline Edit" onClick={() => setGuideOpen(true)} />
+            <IconButton
+              icon={Trash2}
+              title="Delete transform"
+              onClick={() => setConfirmDelete(true)}
+              className="!border-red-200 !text-red-600 hover:!bg-red-50"
+            />
+          </>
+        )}
+      />
       <div className="flex-1 overflow-y-auto pb-24">
         {isLoading && <SkeletonList rows={6} />}
         {error && <ErrorBox message={error.message} onRetry={refetch} />}
@@ -279,6 +369,7 @@ export default function TransformDetailPage() {
               </div>
 
               <div className="flex-1 min-w-0">
+                {section === "summary" && <SummaryPanel transform={data} onEdit={() => setGuideOpen(true)} />}
                 {section === "details" && (
                   <div className="px-4 py-4">
                     <div className="border border-gray-100 rounded-xl overflow-hidden px-3">
@@ -291,11 +382,26 @@ export default function TransformDetailPage() {
                 )}
                 {section === "json" && <JsonPanel data={data} transformId={id} />}
                 {section === "test" && <TestPanel transform={data} />}
+                {section === "utilization" && <UtilizationPanel transform={data} />}
               </div>
             </div>
           </>
         )}
       </div>
+      {guideOpen && data && (
+        <GuidedCreateTransformModal
+          existing={data}
+          transforms={Array.isArray(transforms.data) ? transforms.data : []}
+          onClose={() => setGuideOpen(false)}
+        />
+      )}
+      {confirmDelete && data && (
+        <DeleteTransformsModal
+          transforms={[data]}
+          onClose={() => setConfirmDelete(false)}
+          onDeleted={() => navigate("/transforms")}
+        />
+      )}
     </div>
   );
 }

@@ -14,9 +14,8 @@ import {
   PEER_GROUP_STATUS_ATTRIBUTE_KEYS,
   ROLE_SCAN_COMMON_THRESHOLD,
   commonlyHeldEntitlementIds,
+  identityAttributeList,
 } from "./roleShared";
-
-export const PUBLIC_IDENTITY_ATTRIBUTE_KEYS = ["manager", "jobTitle", "department", "country", "location"];
 
 export const ROLE_SCAN_IDENTITY_PAGE_SIZE = 250; // SailPoint's documented max page size
 
@@ -50,7 +49,7 @@ export async function searchAllIdentities({ query = "*", pageSize = 250, onPage,
         status: attrsMap.cloudLifecycleState || null,
         identityState: attrsMap.identityState || null,
         manager: doc.manager ? { id: doc.manager.id, name: doc.manager.name } : null,
-        attributes: PUBLIC_IDENTITY_ATTRIBUTE_KEYS.map((key) => ({ key, value: attrsMap[key] ?? null })),
+        attributes: identityAttributeList(attrsMap),
       };
       if (accessTypes) {
         const wanted = new Set(accessTypes);

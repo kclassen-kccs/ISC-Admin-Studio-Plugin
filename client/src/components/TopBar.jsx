@@ -6,7 +6,7 @@ export function TopBar({ title, subtitle, onBack, action, loading }) {
   const { setOpen } = useNavDrawer();
   return (
     <div
-      className="sticky top-0 z-10 bg-white border-b border-gray-100 px-4 pb-3 flex items-center justify-between gap-3"
+      className="sticky top-0 z-10 bg-white brand-header-line px-4 pb-3 flex items-center justify-between gap-3"
       style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
     >
       <div className="flex items-center gap-2 min-w-0">

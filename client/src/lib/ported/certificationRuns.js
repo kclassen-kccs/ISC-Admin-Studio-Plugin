@@ -23,7 +23,7 @@
 import { iscGet, iscPost, withApiRetry, fetchAllPaged, describeError, routeError, badRequest } from "../isc";
 import { recordStore } from "../store";
 import { isBirthrightRole } from "../roleMembership";
-import { tenantKey, getTenantSettings, PEER_GROUP_STATUS_ATTRIBUTE_KEYS } from "./roleShared";
+import { tenantKey, getTenantSettings, PEER_GROUP_STATUS_ATTRIBUTE_KEYS, identityAttributeList } from "./roleShared";
 import { getStudioPreferences, DEFAULT_STUDIO_PREFERENCES, certificationCampaignName } from "./settings";
 import { getCommonAccessRoleIdSet } from "./roleCommonAccess";
 import { startJob, patchRecord, failInterrupted, requestCancel, isCancelled, newScanId } from "./scanJobs";
@@ -67,13 +67,10 @@ function isActiveIdentity(idn) {
   return idn.status === "active" || idn.identityState === "ACTIVE";
 }
 
-// Search's `attributes` map omits null keys; the old server restricted the
-// normalized identity to the five keys /public-identities always returns.
-const PUBLIC_IDENTITY_ATTRIBUTE_KEYS = ["manager", "jobTitle", "department", "country", "location"];
-
 /**
  * Every identity matching `query`, searchAfter-paginated through the Search
- * API's identities index and normalized to the /public-identities shape.
+ * API's identities index, with every single-valued identity attribute (see
+ * identityAttributeList).
  * With `accessTypes`, each identity also carries its `access` list (id, type,
  * name, source, sourceId) restricted to those types.
  */
@@ -100,7 +97,7 @@ async function searchAllIdentities({ query = "*", pageSize = SEARCH_PAGE_SIZE, a
         status: attrsMap.cloudLifecycleState || null,
         identityState: attrsMap.identityState || null,
         manager: doc.manager ? { id: doc.manager.id, name: doc.manager.name } : null,
-        attributes: PUBLIC_IDENTITY_ATTRIBUTE_KEYS.map((key) => ({ key, value: attrsMap[key] ?? null })),
+        attributes: identityAttributeList(attrsMap),
       };
       if (accessTypes) {
         const wanted = new Set(accessTypes);

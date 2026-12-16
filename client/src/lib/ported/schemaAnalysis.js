@@ -15,10 +15,15 @@
 
 import { iscPost, withApiRetry, routeError, badRequest } from "../isc";
 import { recordStore } from "../store";
-import { tenantKey, getTenantSettings, PEER_GROUP_STATUS_ATTRIBUTE_KEYS } from "./roleShared";
+import { tenantKey, getTenantSettings, PEER_GROUP_STATUS_ATTRIBUTE_KEYS, identityAttributeList } from "./roleShared";
 
 const SCHEMA_ANALYSIS_PAGE_SIZE = 250;
 const PEER_GROUP_MIN_SIZE = 3;
+// ISO dates and timestamps (2024-03-01, 2024-03-01T00:00:00Z) and US-style dates (3/1/2024).
+const DATE_VALUE = /^(\d{4}-\d{2}-\d{2}([T ][\d:.]+)?(Z|[+-]\d{2}:?\d{2})?|\d{1,2}\/\d{1,2}\/\d{2,4})$/;
+// A person's own names and identifiers (firstname, legalFirstName, middleInitial, displayName, email, uid...):
+// common names repeat often enough to look like groups.
+const PERSONAL_ATTRIBUTE = /^((legal|preferred)?(first|last|middle|given|family|sur|nick|display|full)[_ ]?(name|initial)|e-?mail|uid|phone|mobile(phone)?|employee(number|id)|identificationnumber)$/i;
 
 const schemaAnalyses = () => recordStore("schema-analysis");
 
@@ -29,18 +34,13 @@ export function isActiveIdentity(idn) {
   return idn.status === "active" || idn.identityState === "ACTIVE";
 }
 
-// The 5 fixed attribute keys /v2026/public-identities always returns —
-// Search's own attribute map is restricted to this same set so every
-// caller sees exactly what public-identities would have given it.
-const PUBLIC_IDENTITY_ATTRIBUTE_KEYS = ["manager", "jobTitle", "department", "country", "location"];
-
 /**
  * Pages through every identity matching `query` (default "*" = every
  * identity) via the Search API's searchAfter cursor pagination — the only
  * way to page an Elasticsearch-backed index past its 10,000-record
- * offset+limit window. Each document is normalized into the shape
- * /v2026/public-identities returns ({ id, name, email, status,
- * identityState, manager, attributes: [{ key, value }] }).
+ * offset+limit window. Each document is normalized to { id, name, email,
+ * status, identityState, manager, attributes: [{ key, value }] }, with every
+ * single-valued identity attribute (see identityAttributeList).
  *
  * onPage(normalizedPage, totalSoFar), if given, runs after each page —
  * return `false` from it to stop paging early (cancellation).
@@ -71,7 +71,7 @@ export async function searchAllIdentities({ query = "*", pageSize = 250, onPage,
         status: attrsMap.cloudLifecycleState || null,
         identityState: attrsMap.identityState || null,
         manager: doc.manager ? { id: doc.manager.id, name: doc.manager.name } : null,
-        attributes: PUBLIC_IDENTITY_ATTRIBUTE_KEYS.map((key) => ({ key, value: attrsMap[key] ?? null })),
+        attributes: identityAttributeList(attrsMap),
       };
       if (accessTypes) {
         const wanted = new Set(accessTypes);
@@ -131,7 +131,9 @@ export async function fetchScopeIds(indices, query) {
  * An attribute is only a candidate if it clears PEER_GROUP_MIN_SIZE on
  * average — that's what excludes near-unique fields like email or employee
  * ID. Status/lifecycle fields are excluded outright — they describe state,
- * not identity.
+ * not identity — and so are people's own names and identifiers and date
+ * attributes (start, effective and leave dates), which can share values
+ * without making anyone peers.
  *
  * Among the remaining candidates, score = normalizedEntropy * coverage:
  *   - normalizedEntropy (0-1) rewards attributes whose values are spread
@@ -143,7 +145,7 @@ export function scoreSchemaAttributes(identities) {
   const valuesByKey = new Map();
   for (const idn of identities) {
     for (const attr of idn.attributes || []) {
-      if (PEER_GROUP_STATUS_ATTRIBUTE_KEYS.has(attr.key)) continue;
+      if (PEER_GROUP_STATUS_ATTRIBUTE_KEYS.has(attr.key) || PERSONAL_ATTRIBUTE.test(attr.key)) continue;
       if (!attr.value) continue;
       if (!valuesByKey.has(attr.key)) valuesByKey.set(attr.key, new Map());
       const counts = valuesByKey.get(attr.key);
@@ -157,6 +159,10 @@ export function scoreSchemaAttributes(identities) {
     if (distinctValues < 2) continue;
 
     const coveredCount = [...counts.values()].reduce((a, b) => a + b, 0);
+    let datedCount = 0;
+    for (const [value, count] of counts) if (DATE_VALUE.test(String(value))) datedCount += count;
+    if (datedCount > coveredCount / 2) continue;
+
     const avgGroupSize = coveredCount / distinctValues;
     if (avgGroupSize < PEER_GROUP_MIN_SIZE) continue;
 

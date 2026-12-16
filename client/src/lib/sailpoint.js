@@ -12,7 +12,6 @@
  */
 
 import axios from "axios";
-import { getApiConfig } from "./pluginSdk";
 import * as PortedRoles from "./ported/roles";
 import * as PortedRoleDimensions from "./ported/roleDimensions";
 import * as PortedRoleMembers from "./ported/roleMembers";
@@ -58,14 +57,7 @@ import * as PortedWorkflowAi from "./ported/workflowAi";
 // Kept for call sites that still prefix URLs with it; same-origin, so empty.
 const API_BASE = "";
 
-/** The tenant API host this app talks to — for display only. */
-export function apiServerHost() {
-  try {
-    return new URL(_apiBase || window.location.origin).host;
-  } catch {
-    return window.location.host;
-  }
-}
+export { setCredentials, getCredentials, clearCredentials, apiServerHost } from "./credentials";
 
 // Browse list screens (Roles, Access Profiles, Sources, ...) used to fetch
 // a single fixed-size page and stop there — anything past that page (e.g.
@@ -87,48 +79,10 @@ export async function fetchAllPages(fetchPage, { pageSize = 100 } = {}) {
   return all;
 }
 
-let _creds = null; // { tenant, identityId }
-let _apiBase = null;
-
-export function setCredentials(creds) {
-  _creds = creds;
-}
-
-export function getCredentials() {
-  return _creds;
-}
-
-export function clearCredentials() {
-  _creds = null;
-}
-
-// The scoped token is attached centrally by the request interceptor.
+// The scoped token is attached centrally by the request interceptor in credentials.js.
 function authHeaders() {
   return {};
 }
-
-const ISC_PREFIX = "/api/isc/";
-
-axios.interceptors.request.use(async (config) => {
-  const url = String(config.url || "");
-  if (url.startsWith(ISC_PREFIX)) {
-    const { baseUrl, token } = await getApiConfig();
-    _apiBase = baseUrl;
-    config.url = `${baseUrl}/${url.slice(ISC_PREFIX.length)}`;
-    config.headers = config.headers || {};
-    config.headers.Authorization = `Bearer ${token}`;
-    return config;
-  }
-  if (url.startsWith("/api/")) {
-    // Not an ISC call: a route of the retired Express server.
-    const error = new Error("This feature is not yet available in the Identity Security Cloud plugin.");
-    error.config = config;
-    error.response = { status: 501, data: { error: error.message }, headers: {} };
-    error.isPluginUnavailable = true;
-    throw error;
-  }
-  return config;
-});
 
 
 /**
@@ -576,6 +530,12 @@ export function isEditableAccountSourceType(type) {
   return type === "DelimitedFile" || type === "Delimited File" || type === "Generic";
 }
 
+// Delimited File sources aggregate a CSV uploaded with the request, so their
+// aggregation buttons ask for the file first.
+export function isDelimitedFileSourceType(type) {
+  return type === "DelimitedFile" || type === "Delimited File";
+}
+
 // Every schema on the source, raw (GET /api/sources/:id/schemas) — the
 // Entitlement Schema tab shows and edits each non-account one as JSON.
 export async function listSourceSchemas(sourceId) {
@@ -677,12 +637,20 @@ export function fileToBase64(file) {
 // aggregation lives on a different path shape than the generic proxy
 // forwards, and history needs server-side filtering the ISC API itself
 // doesn't support.
-export async function aggregateSourceAccounts(sourceId, disableOptimization = false) {
-  return PortedSources.aggregateSourceAccounts(sourceId, disableOptimization);
+export async function aggregateSourceAccounts(sourceId, disableOptimization = false, file = null) {
+  return PortedSources.aggregateSourceAccounts(sourceId, disableOptimization, file);
 }
 
-export async function aggregateSourceEntitlements(sourceId) {
-  return PortedSources.aggregateSourceEntitlements(sourceId);
+export async function aggregateSourceEntitlements(sourceId, file = null) {
+  return PortedSources.aggregateSourceEntitlements(sourceId, file);
+}
+
+export async function getSourceCorrelationConfig(sourceId) {
+  return PortedSources.getSourceCorrelationConfig(sourceId);
+}
+
+export async function updateSourceCorrelationConfig(sourceId, config) {
+  return PortedSources.updateSourceCorrelationConfig(sourceId, config);
 }
 
 // Runs the connector's "test configuration" check. Resolves with ISC's
@@ -2820,4 +2788,12 @@ export async function updateTransform(id, body) {
 
 export async function createTransform(body) {
   return req("POST", "/transforms", { data: body });
+}
+
+// DELETE /v2026/transforms/{id}. A missing id is 404, so the route exists on
+// the same version this app already uses for list/get/create/update. The
+// sail CLI's transform delete command defaults to /v3/transforms and takes
+// the transform id.
+export async function deleteTransform(id) {
+  return req("DELETE", `/transforms/${id}`);
 }

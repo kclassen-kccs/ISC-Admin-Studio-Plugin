@@ -1,7 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { listWorkflowLibraryActions, listFormDefinitions } from "../lib/sailpoint";
+import { listWorkflowLibraryActions, listFormDefinitions, listIdentityAttributes, getFormDefinition } from "../lib/sailpoint";
+import { jsonPathSuggestions, stepsAvailableTo } from "../lib/workflowJsonPaths";
 import { Field, SkeletonList } from "./ui";
+import { InteractiveMessageField } from "./InteractiveMessageEditor";
 
 // ─── Structured (schema-driven) workflow step editing ───────────────────────
 // Renders a step's attributes as typed fields using the action's own input
@@ -13,20 +16,6 @@ import { Field, SkeletonList } from "./ui";
 // ISC exposes a step's outputs under a camelCase reference: "HTTP Request"
 // -> $.hTTPRequest (verified against a live definition — the first char is
 // lowercased AFTER joining, so acronyms keep their tail).
-export function camelStepRef(name) {
-  const joined = String(name || "").split(/[^A-Za-z0-9]+/).filter(Boolean)
-    .map((w, i) => (i === 0 ? w : w[0].toUpperCase() + w.slice(1))).join("");
-  return joined ? joined[0].toLowerCase() + joined.slice(1) : "";
-}
-
-export function expressionSuggestions(workflow) {
-  const out = ["$.trigger.", "$.secrets.", "$.form.input."];
-  for (const name of Object.keys(workflow.definition?.steps || {})) {
-    out.push(`$.${camelStepRef(name)}.`);
-  }
-  return out;
-}
-
 const INPUT = "w-full border border-gray-200 rounded-xl bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-blue-400";
 const EXPR = "w-full border border-indigo-200 rounded-xl bg-indigo-50/40 px-3 py-2 text-xs text-indigo-900 font-mono outline-none focus:border-indigo-400";
 
@@ -47,7 +36,7 @@ function FxChip({ on, onClick }) {
 
 // One schema field with the value/expression (.$-key) convention: an
 // expression variant of attribute `name` is stored under `name.$`.
-function SchemaField({ field, attrs, setAttrs, suggestions, datalistId, forms }) {
+function SchemaField({ field, attrs, setAttrs, suggestions, datalistId, forms, actionId }) {
   const name = field.name;
   const exprKey = `${name}.$`;
   const isExpr = attrs[exprKey] !== undefined;
@@ -122,6 +111,12 @@ function SchemaField({ field, attrs, setAttrs, suggestions, datalistId, forms })
       case "textarea":
       case "htmlEditor":
       case "json":
+        // Interactive Message stores the message as HTML (verified live:
+        // sp:interactive-message, form field "message", type htmlEditor).
+        if (field.type === "htmlEditor" && actionId === "sp:interactive-message" && name === "message") {
+          control = <InteractiveMessageField value={value ?? ""} onChange={setValue} suggestions={suggestions} />;
+          break;
+        }
         control = (
           <textarea
             className={INPUT} rows={3} spellCheck={false}
@@ -187,7 +182,7 @@ function SchemaField({ field, attrs, setAttrs, suggestions, datalistId, forms })
       {selectedOption?.subfields?.length > 0 && (
         <div className="ml-3 pl-3 border-l-2 border-gray-100">
           {selectedOption.subfields.map((sf) => (
-            <SchemaField key={sf.name} field={sf} attrs={attrs} setAttrs={setAttrs} suggestions={suggestions} datalistId={datalistId} forms={forms} />
+            <SchemaField key={sf.name} field={sf} attrs={attrs} setAttrs={setAttrs} suggestions={suggestions} datalistId={datalistId} forms={forms} actionId={actionId} />
           ))}
         </div>
       )}
@@ -237,9 +232,46 @@ export function StepFieldsEditor({ workflow, stepName, draft, onChange }) {
     queryFn: listFormDefinitions,
     enabled: needsForms,
   });
+  const identityAttributes = useQuery({
+    queryKey: ["identity-attributes"],
+    queryFn: listIdentityAttributes,
+    staleTime: Infinity,
+  });
+  const formIds = useMemo(() => {
+    const ids = new Set();
+    const steps = workflow?.definition?.steps || {};
+    for (const name of stepsAvailableTo(workflow, stepName)) {
+      const step = steps[name];
+      if (step?.actionId !== "sp:interactive-form" && step?.actionId !== "sp:forms") continue;
+      const id = step.attributes?.formDefinitionId;
+      if (typeof id === "string" && id && !id.startsWith("$")) ids.add(id);
+    }
+    return [...ids].sort();
+  }, [workflow, stepName]);
+  const formDetails = useQueries({
+    queries: formIds.map((id) => ({
+      queryKey: ["form-definition", id],
+      queryFn: () => getFormDefinition(id),
+      staleTime: Infinity,
+    })),
+  });
 
   const stepNames = Object.keys(workflow.definition?.steps || {}).filter((n) => n !== stepName);
-  const suggestions = expressionSuggestions(workflow);
+  const suggestions = useMemo(() => {
+    const actions = actionsQuery.data || [];
+    const getIdentity = actions
+      .filter((action) => action.id === "sp:get-identity" && !action.deprecated)
+      .sort((a, b) => (b.versionNumber ?? 0) - (a.versionNumber ?? 0))[0];
+    const formsById = {};
+    formDetails.forEach((query, index) => {
+      if (query.data) formsById[formIds[index]] = query.data;
+    });
+    return jsonPathSuggestions(workflow, stepName, {
+      getIdentitySchema: getIdentity?.outputSchema,
+      identityAttributeNames: (identityAttributes.data || []).map((attribute) => attribute.name),
+      formsById,
+    });
+  }, [actionsQuery.data, formDetails, formIds, identityAttributes.data, stepName, workflow]);
   const datalistId = `expr-suggestions-${stepName.replace(/[^a-zA-Z0-9]/g, "")}`;
 
   if (actionsQuery.isLoading) return <SkeletonList rows={3} />;
@@ -319,7 +351,7 @@ export function StepFieldsEditor({ workflow, stepName, draft, onChange }) {
         <>
           {formsQuery.isLoading && needsForms && <SkeletonList rows={1} />}
           {schema.formFields.map((f) => (
-            <SchemaField key={f.name} field={f} attrs={attrs} setAttrs={setAttrs} suggestions={suggestions} datalistId={datalistId} forms={formsQuery.data} />
+            <SchemaField key={f.name} field={f} attrs={attrs} setAttrs={setAttrs} suggestions={suggestions} datalistId={datalistId} forms={formsQuery.data} actionId={draft.actionId} />
           ))}
         </>
       ) : (

@@ -78,6 +78,18 @@ export const PEER_GROUP_STATUS_ATTRIBUTE_KEYS = new Set([
 ]);
 
 /**
+ * A Search identity document's `attributes` map as [{ key, value }]: every
+ * identity attribute the tenant has, built-in and custom, that holds a
+ * single value. Multi-valued and object attributes are left out, since one
+ * value has to name a peer group.
+ */
+export function identityAttributeList(attrsMap) {
+  return Object.entries(attrsMap || {})
+    .filter(([, v]) => v !== null && v !== "" && ["string", "number", "boolean"].includes(typeof v))
+    .map(([key, value]) => ({ key, value }));
+}
+
+/**
  * Unwraps a dimension's membership.criteria down to its one distinguishing
  * leaf — each dimension's criteria is a chain of single-child AND wrappers
  * around one EQUALS(attribute.X, value) leaf. Returns { attrKey, value } or

@@ -112,29 +112,43 @@ async function fetchAllRolesWithCriteria() {
 
 /**
  * Every distinct combination of the boundary attributes' values across the
- * tenant's identities, with a member count. Identities missing a value (or
- * "Unknown") are skipped. Shared with the access-request Segments scan.
+ * tenant's identities, with a member count — every value that occurs on any
+ * identity, whether or not its holders have any access. Identities missing a
+ * value (or "Unknown") are skipped. Shared with the access-request Segments
+ * scan.
+ *
+ * Reads the Search API's identities index, not /public-identities: that only
+ * returns the attributes an org has marked public (none at all on some
+ * tenants, verified live), so boundary values went missing.
  */
 export async function collectBoundaryCombos(boundaryKeys, { onScanned, isCancelled: cancelled } = {}) {
   const combos = new Map(); // key -> { values, memberCount }
-  for (let offset = 0; ; ) {
+  const pageSize = 250;
+  let scanned = 0;
+  let searchAfter = null;
+  while (true) {
     if (cancelled?.()) throw new SegmentScanCancelledError();
-    const at = offset;
-    const page = await withApiRetry(
-      () => iscGet("/v2026/public-identities", { limit: 250, offset: at }),
-      { label: "segment scan: public-identities page" }
-    );
-    if (!Array.isArray(page) || page.length === 0) break;
-    for (const idn of page) {
-      const values = boundaryKeys.map((k) => idn.attributes?.find((a) => a.key === k)?.value);
+    const body = { indices: ["identities"], query: { query: "*" }, sort: ["id"], queryResultFilter: { includes: ["id", "attributes"] } };
+    if (searchAfter) body.searchAfter = searchAfter;
+    const page = (await withApiRetry(
+      () => iscPost("/v2026/search", body, { params: { limit: pageSize } }),
+      { label: "segment scan: identities search page" }
+    )) || [];
+    if (page.length === 0) break;
+    for (const doc of page) {
+      const values = boundaryKeys.map((k) => {
+        const v = doc.attributes?.[k];
+        return v === null || v === undefined ? "" : String(v).trim();
+      });
       if (values.some((v) => !v || v === "Unknown")) continue;
       const key = values.join("||");
       if (!combos.has(key)) combos.set(key, { values, memberCount: 0 });
       combos.get(key).memberCount += 1;
     }
-    offset += page.length;
-    if (onScanned) await onScanned(offset);
-    if (page.length < 250) break;
+    scanned += page.length;
+    if (onScanned) await onScanned(scanned);
+    if (page.length < pageSize) break;
+    searchAfter = [page[page.length - 1].id];
   }
   return [...combos.values()];
 }
@@ -729,7 +743,9 @@ export async function createSegmentsFromScan(scanId, suggestionIds) {
         // ENTITLEMENT filters resolve by technical name; ROLE filters only by
         // the value's internal GUID (ROLES index only — the entitlements
         // index has a different GUID for the same value).
-        if (!valueGuid) {
+        // A value no role carries has no GUID to wait for: the segment is
+        // still created, with just the ENTITLEMENT scope.
+        if (!valueGuid && allRoleIds.length) {
           valueGuid = guidPending
             ? await guidPending
             : await resolveRoleValueGuid({ key: metadataKey, value: boundaryValue, roleIds: allRoleIds });
@@ -740,7 +756,7 @@ export async function createSegmentsFromScan(scanId, suggestionIds) {
         scopes = [boundaryFilterScope("ENTITLEMENT", metadataKey, boundaryValue)];
         if (valueGuid) {
           scopes.push(boundaryFilterScope("ROLE", metadataKey, valueGuid));
-        } else {
+        } else if (allRoleIds.length) {
           tagged.roleFilterUnresolved = true;
           console.warn(`[segments] no ROLE GUID for "${metadataKey}:${boundaryValue}" — no ROLE scope written; re-pick the value in ISC's segment editor to harvest it`);
         }

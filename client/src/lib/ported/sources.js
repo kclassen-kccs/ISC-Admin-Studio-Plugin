@@ -12,6 +12,7 @@ import {
   iscGet,
   iscPost,
   iscPatch,
+  iscPut,
   iscDelete,
   iscRaw,
   withApiRetry,
@@ -86,17 +87,65 @@ export async function listAdOus(sourceId) {
 //     Aggregation") and completionStatus. No server-side filter by target.id
 //     is accepted (confirmed: 500s) — filtered client-side instead.
 
-export async function aggregateSourceAccounts(sourceId, disableOptimization = false) {
+// A Delimited File source aggregates the CSV sent with the request, as the
+// multipart "file" part; other sources take an empty body.
+export async function aggregateSourceAccounts(sourceId, disableOptimization = false, file = null) {
   try {
+    if (file) {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      if (disableOptimization === true) form.append("disableOptimization", "true");
+      return (await iscRaw("post", `/v2026/sources/${sourceId}/load-accounts`, { data: form })).data;
+    }
     return await iscPost(`/v2026/sources/${sourceId}/load-accounts`, {}, { params: { disableOptimization: disableOptimization === true } });
   } catch (err) {
     throw routeError(err);
   }
 }
 
-export async function aggregateSourceEntitlements(sourceId) {
+export async function aggregateSourceEntitlements(sourceId, file = null) {
   try {
+    if (file) {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      return (await iscRaw("post", `/v2026/sources/${sourceId}/load-entitlements`, { data: form })).data;
+    }
     return await iscPost(`/v2026/entitlements/aggregate/sources/${sourceId}`, {});
+  } catch (err) {
+    throw routeError(err);
+  }
+}
+
+// The source's account correlation config. Each attributeAssignment pairs an
+// identity attribute (`property`) with an account attribute (`value`); a
+// source that has never had one comes back with null id, name and list.
+export async function getSourceCorrelationConfig(sourceId) {
+  try {
+    return await iscGet(`/v2026/sources/${sourceId}/correlation-config`);
+  } catch (err) {
+    throw routeError(err);
+  }
+}
+
+// Replaces the whole config. Assignments are renumbered 1..n in the order
+// given, which is the order ISC tries them.
+export async function updateSourceCorrelationConfig(sourceId, config) {
+  const attributeAssignments = (config.attributeAssignments || []).map((a, i) => ({
+    complex: false,
+    operation: "EQ",
+    ignoreCase: false,
+    matchMode: null,
+    filterString: null,
+    ...a,
+    sequence: i + 1,
+  }));
+  const body = {
+    id: config.id ?? null,
+    name: config.name || `${sourceId} Account Correlation Config`,
+    attributeAssignments,
+  };
+  try {
+    return await iscPut(`/v2026/sources/${sourceId}/correlation-config`, body);
   } catch (err) {
     throw routeError(err);
   }

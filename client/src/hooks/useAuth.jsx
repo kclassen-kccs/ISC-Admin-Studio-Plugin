@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { setCredentials, clearCredentials } from "../lib/sailpoint";
+import { setCredentials, clearCredentials } from "../lib/credentials";
 import { whenPluginReady } from "../lib/pluginSdk";
+import { rememberTenantApiHost } from "../lib/tenantHost";
 
 // There is no sign-in: the ISC App Shell has already authenticated the user
 // and hands the plugin a scoped token over postMessage (see lib/pluginSdk).
@@ -39,6 +40,7 @@ export function AuthProvider({ children }) {
       .then((ctx) => {
         if (cancelled) return;
         const next = sessionFromContext(ctx);
+        rememberTenantApiHost(next.tenant, ctx?.tenant?.apiUrl?.idn);
         setCredentials({ tenant: next.tenant, identityId: next.identity.id });
         setSession(next);
       })

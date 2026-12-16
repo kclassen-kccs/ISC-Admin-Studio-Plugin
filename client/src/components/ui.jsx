@@ -79,7 +79,7 @@ export function Avatar({ name = "?", size = "md" }) {
 export function EmptyState({ icon: Icon, title, subtitle, action }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-      {Icon && <Icon size={40} className="text-gray-300 mb-4" />}
+      {Icon && <Icon size={40} className="text-blue-400 mb-4" />}
       <p className="text-gray-500 font-medium">{title}</p>
       {subtitle && <p className="text-gray-400 text-sm mt-1">{subtitle}</p>}
       {action}
@@ -140,10 +140,11 @@ export function SkeletonList({ rows = 5 }) {
 export function SectionLabel({ children, bold = false }) {
   return (
     <p
-      className={`text-xs uppercase tracking-wider px-4 pt-5 pb-2 ${
+      className={`flex items-center gap-2 text-xs uppercase tracking-wider px-4 pt-5 pb-2 ${
         bold ? "font-bold text-gray-700" : "font-semibold text-gray-400"
       }`}
     >
+      <span aria-hidden="true" className="w-1 h-3 rounded-full bg-blue-600 flex-shrink-0" />
       {children}
     </p>
   );
@@ -155,7 +156,7 @@ export function MetricCard({ label, value, sub, accent, onClick }) {
   return (
     <Tag
       onClick={onClick}
-      className={`bg-gray-50 rounded-xl p-4 text-left w-full ${onClick ? "hover:bg-gray-100 active:bg-gray-200 transition-colors" : ""}`}
+      className={`bg-gray-50 brand-tile rounded-xl p-4 text-left w-full ${onClick ? "hover:bg-gray-100 active:bg-gray-200 transition-colors" : ""}`}
     >
       <p className="text-xs text-gray-500 mb-1">{label}</p>
       <p className={`text-3xl font-semibold ${accent || "text-gray-900"}`}>
@@ -472,7 +473,7 @@ export function OutlineButton({ children, onClick, loading, disabled, className 
 // Generic "are you sure" overlay for destructive/impactful actions — a title,
 // a message, an optional in-progress line (for bulk actions with a counter),
 // and Confirm/Cancel. `danger` swaps Confirm to red for destructive actions.
-export function ConfirmModal({ title, message, confirmLabel = "Confirm", danger, pending, progressText, onConfirm, onCancel, children }) {
+export function ConfirmModal({ title, message, confirmLabel = "Confirm", danger, pending, progressText, confirmDisabled = false, onConfirm, onCancel, children }) {
   return (
     <div
       className="fixed inset-0 bg-black/30 z-30 flex items-end md:items-center justify-center"
@@ -494,6 +495,7 @@ export function ConfirmModal({ title, message, confirmLabel = "Confirm", danger,
           <PrimaryButton
             onClick={onConfirm}
             loading={pending}
+            disabled={confirmDisabled}
             className={danger ? "!bg-red-600 hover:!bg-red-700 active:!bg-red-800" : ""}
           >
             {confirmLabel}
@@ -517,11 +519,11 @@ export function Field({ label, children }) {
   );
 }
 
-export function Input({ type = "text", ...props }) {
+export function Input({ type = "text", className = "", ...props }) {
   return (
     <input
       type={type}
-      className="w-full bg-white border border-gray-200 rounded-xl px-3 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition"
+      className={`field-input w-full rounded-xl px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 min-h-[44px] ${className}`}
       {...props}
     />
   );

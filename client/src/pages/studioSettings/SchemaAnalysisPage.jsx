@@ -7,7 +7,7 @@ import { TopBar } from "../../components/TopBar";
 import { StudioSettingsTitleMenu } from "../../components/StudioSettingsTitleMenu";
 import { PrimaryButton, ErrorBox, EmptyState, Spinner, SectionLabel } from "../../components/ui";
 
-const AVAILABLE_ATTRIBUTES_LIMIT = 10;
+const AVAILABLE_ATTRIBUTES_LIMIT = 20;
 
 export default function SchemaAnalysisPage() {
   const queryClient = useQueryClient();

@@ -199,6 +199,9 @@ export async function getBranding() {
         action: hex(item.actionButtonColor),
         link: hex(item.activeLinkColor),
         navigation: hex(item.navigationColor),
+        darkAction: hex(item.darkActionButtonColor),
+        darkLink: hex(item.darkActiveLinkColor),
+        darkNavigation: hex(item.darkNavigationColor),
       },
       // How this brand was chosen, so the card can say whether it is the
       // user's own brand or just the tenant default.

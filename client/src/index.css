@@ -60,6 +60,44 @@
 .dark .border-gray-200 { border-color: #374151; }
 .dark .border-gray-300 { border-color: #4b5563; }
 
+/* Text fields. The dialog surface is bg-white, which dark mode repaints to
+   the same #111827 an input would get, so a gray-200 border disappears and
+   the box looks missing. These rules sit outside Tailwind's layers so they
+   win over .dark .bg-white / .dark .text-gray-900. */
+.field-input {
+  background-color: #f9fafb;
+  border: 1px solid #d1d5db;
+  color: #111827;
+}
+.field-input::placeholder { color: #6b7280; }
+.dark .field-input {
+  background-color: #1f2937;
+  border-color: #6b7280;
+  color: #f9fafb;
+}
+.dark .field-input::placeholder { color: #9ca3af; }
+
+/* Rendered HTML inside the Interactive Message editor. */
+.message-html p { margin: 0.35em 0; }
+.message-html h1 { font-size: 1.5rem; font-weight: 700; margin: 0.5em 0; }
+.message-html h2 { font-size: 1.25rem; font-weight: 700; margin: 0.45em 0; }
+.message-html h3 { font-size: 1.1rem; font-weight: 600; margin: 0.4em 0; }
+.message-html h4 { font-size: 1rem; font-weight: 600; margin: 0.35em 0; }
+.message-html blockquote { margin: 0.4em 0; padding-left: 0.75rem; border-left: 3px solid #d1d5db; }
+.message-html ul, .message-html ol { margin: 0.35em 0; padding-left: 1.25rem; }
+.message-html ul { list-style: disc; }
+.message-html ol { list-style: decimal; }
+.message-html a { color: #2563eb; text-decoration: underline; }
+.dark .message-html a { color: #93c5fd; }
+
+/* Transform outline: name, attribute, and value stay distinct in both themes. */
+.outline-name { color: #ca8a04; }
+.outline-attr { color: #7e22ce; }
+.outline-value { color: #15803d; }
+.dark .outline-name { color: #facc15; }
+.dark .outline-attr { color: #d8b4fe; }
+.dark .outline-value { color: #4ade80; }
+
 /* Brand accents ------------------------------------------------------------
    The blue family is the app's PRIMARY/LINK colour, and ISC hands each tenant
    its own (actionButtonColor / activeLinkColor). Rather than touch the ~660
@@ -76,12 +114,20 @@
    link colour is lifted, because a brand navy that reads on white disappears
    on #111827.
 
+   --brand-nav (ISC's navigationColor) fills the nav's brand band, and the
+   --brand-on-* values are the text colours that read on each fill. The
+   tenant's own dark-mode colours (--brand-*-dark) are used under .dark when
+   set; otherwise the light ones are adapted as before.
+
    The violet/emerald/amber/red families are deliberately NOT branded — they
    carry meaning (role mining, success, warning, danger), not identity. */
 :root {
   --brand-action: #2563eb;
   --brand-link: #2563eb;
 
+  --c-on-action: var(--brand-on-action, #ffffff);
+  --c-nav: var(--brand-nav, color-mix(in srgb, var(--brand-action) 70%, black));
+  --c-on-nav: var(--brand-on-nav, #ffffff);
   --c-action: var(--brand-action);
   --c-action-hover: color-mix(in srgb, var(--brand-action) 85%, black);
   --c-action-deep: color-mix(in srgb, var(--brand-action) 70%, black);
@@ -95,16 +141,99 @@
 }
 
 .dark {
-  --c-action: var(--brand-action);
-  --c-action-hover: color-mix(in srgb, var(--brand-action) 88%, white);
-  --c-action-deep: color-mix(in srgb, var(--brand-action) 70%, black);
-  --c-link: color-mix(in srgb, var(--brand-link) 55%, white);
-  --c-link-strong: color-mix(in srgb, var(--brand-link) 35%, white);
-  --c-link-soft: color-mix(in srgb, var(--brand-link) 25%, white);
-  --c-tint-50: color-mix(in srgb, var(--brand-action) 14%, transparent);
-  --c-tint-100: color-mix(in srgb, var(--brand-action) 20%, transparent);
-  --c-edge-100: color-mix(in srgb, var(--brand-action) 28%, transparent);
-  --c-edge-200: color-mix(in srgb, var(--brand-action) 38%, transparent);
+  --d-action: var(--brand-action-dark, var(--brand-action));
+  --c-on-action: var(--brand-on-action-dark, var(--brand-on-action, #ffffff));
+  --c-nav: var(--brand-nav-dark, var(--brand-nav, color-mix(in srgb, var(--brand-action) 70%, black)));
+  --c-on-nav: var(--brand-on-nav-dark, var(--brand-on-nav, #ffffff));
+  --c-action: var(--d-action);
+  --c-action-hover: color-mix(in srgb, var(--d-action) 88%, white);
+  --c-action-deep: color-mix(in srgb, var(--d-action) 70%, black);
+  --c-link: var(--brand-link-dark, color-mix(in srgb, var(--brand-link) 55%, white));
+  --c-link-strong: color-mix(in srgb, var(--c-link) 70%, white);
+  --c-link-soft: color-mix(in srgb, var(--c-link) 50%, white);
+  --c-tint-50: color-mix(in srgb, var(--d-action) 14%, transparent);
+  --c-tint-100: color-mix(in srgb, var(--d-action) 20%, transparent);
+  --c-edge-100: color-mix(in srgb, var(--d-action) 28%, transparent);
+  --c-edge-200: color-mix(in srgb, var(--d-action) 38%, transparent);
+}
+
+/* Text on a brand fill reads on it: dark on a light brand (a yellow), white
+   on a dark one. Two classes, so it beats Tailwind's single .text-white. */
+.bg-blue-600.text-white,
+.bg-blue-600 .text-white,
+.hover\:bg-blue-700.text-white:hover { color: var(--c-on-action); }
+
+/* Brand accent beyond buttons and links: the line under each page's header. */
+.brand-header-line { box-shadow: inset 0 -2px 0 var(--c-action); }
+
+/* Gradients. Each brand fill runs from the brand colour to a neighbour a
+   little darker and about 30° round the hue wheel (yellow toward amber,
+   blue toward indigo), so it reads as the same colour, not a second one.
+   The text colour on a fill is chosen from the brand colour alone, so the
+   far end must stay close to it in lightness. Browsers without relative
+   colour syntax get a plain darker shade instead. */
+:root, .dark {
+  --c-action-2: color-mix(in oklch, var(--c-action) 82%, black);
+  --c-grad: linear-gradient(135deg, var(--c-action), var(--c-action-2));
+  --c-grad-hover: linear-gradient(135deg, var(--c-action-hover), color-mix(in oklch, var(--c-action-2) 88%, black));
+  --c-grad-deep: linear-gradient(135deg, var(--c-action-deep), color-mix(in oklch, var(--c-action-2) 70%, black));
+}
+@supports (color: oklch(from red l c h)) {
+  :root, .dark { --c-action-2: oklch(from var(--c-action) calc(l - 0.05) c calc(h - 30)); }
+}
+
+.bg-blue-600 { background-image: var(--c-grad); }
+.bg-blue-700 { background-image: var(--c-grad-hover); }
+.bg-blue-800 { background-image: var(--c-grad-deep); }
+.hover\:bg-blue-700:hover { background-image: var(--c-grad-hover); }
+.hover\:bg-blue-800:hover { background-image: var(--c-grad-deep); }
+
+.brand-hero {
+  background-image:
+    radial-gradient(120% 140% at 0% 0%, rgb(255 255 255 / 0.22), transparent 55%),
+    linear-gradient(120deg, var(--c-action) 0%, var(--c-action-2) 65%, color-mix(in oklch, var(--c-action-2) 70%, var(--c-nav)) 100%);
+  box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--c-action) 70%, transparent);
+}
+.brand-header-line {
+  box-shadow: none;
+  background-image: linear-gradient(90deg, var(--c-action), var(--c-action-2) 50%, transparent);
+  background-size: 100% 2px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+/* The left column is filled with the banner's gradient, so everything on
+   it is drawn in the text colour chosen for that fill (--c-on-action) and
+   its surfaces are washes of that same colour: darker on a light brand,
+   lighter on a dark one. */
+.brand-sidebar {
+  color: var(--c-on-action);
+  background-color: var(--c-action);
+  background-image:
+    radial-gradient(140% 60% at 0% 0%, rgb(255 255 255 / 0.22), transparent 60%),
+    linear-gradient(180deg, var(--c-action) 0%, var(--c-action-2) 60%, color-mix(in oklch, var(--c-action-2) 70%, var(--c-nav)) 100%);
+}
+.brand-nav-card {
+  background-color: color-mix(in srgb, var(--c-on-action) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-on-action) 14%, transparent);
+}
+.brand-nav-item { color: color-mix(in srgb, var(--c-on-action) 82%, transparent); }
+.brand-nav-item:hover {
+  color: var(--c-on-action);
+  background-color: color-mix(in srgb, var(--c-on-action) 10%, transparent);
+}
+.brand-nav-active {
+  color: var(--c-on-action);
+  font-weight: 600;
+  background-color: color-mix(in srgb, var(--c-on-action) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--c-on-action);
+}
+.brand-nav-rule { border-color: color-mix(in srgb, var(--c-on-action) 25%, transparent); }
+
+.brand-tile {
+  background-image: linear-gradient(160deg, var(--c-tint-100), transparent 75%);
+}
+.brand-canvas {
+  background-image: radial-gradient(1100px 420px at 100% 0%, var(--c-tint-100), transparent 70%);
 }
 
 /* Surfaces */

@@ -4,8 +4,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../hooks/useAuth";
 import { useNavDrawer } from "../hooks/useNavDrawer";
-import { getSchemaAnalysis } from "../lib/sailpoint";
 import pkg from "../../package.json";
+import { FEATURES } from "../lib/features";
+import { useBranding } from "../hooks/useBrandColors";
 
 const APP_VERSION = pkg.version;
 
@@ -14,7 +15,7 @@ const TABS = [
   { path: "/identities", label: "Browse", Icon: LayoutGrid },
   { path: "/tools", label: "Tools", Icon: Wrench },
   { path: "/role-mining", label: "Mining", Icon: Sparkles },
-  { path: "/backup-restore", label: "Backup & Restore", Icon: Archive },
+  ...(FEATURES.backupRestore ? [{ path: "/backup-restore", label: "Backup & Restore", Icon: Archive }] : []),
   { path: "/studio-settings", label: "Studio Settings", Icon: Settings },
 ];
 
@@ -105,7 +106,7 @@ export { BROWSE_SUBLINKS, ROLE_MINING_SUBLINKS, STUDIO_SETTINGS_SUBLINKS, BACKUP
 // Shared by the sidebar/drawer nav and BrowseTitleMenu so the two can never
 // show a different set of Browse links from each other.
 export function useBrowseSublinks() {
-  const { data } = useQuery({ queryKey: ["schema-analysis"], queryFn: getSchemaAnalysis });
+  const { data } = useQuery({ queryKey: ["schema-analysis"], queryFn: () => import("../lib/sailpoint").then((m) => m.getSchemaAnalysis()) });
   // Alphabetical by label — including the conditional Data Segments entry,
   // so the order stays right whether or not it's shown.
   return [
@@ -119,7 +120,7 @@ export function useBrowseSublinks() {
 // never show a different set of Role Mining links from each other — same
 // gating pattern as useBrowseSublinks above.
 export function useRoleMiningSublinks() {
-  const { data } = useQuery({ queryKey: ["schema-analysis"], queryFn: getSchemaAnalysis });
+  const { data } = useQuery({ queryKey: ["schema-analysis"], queryFn: () => import("../lib/sailpoint").then((m) => m.getSchemaAnalysis()) });
   // Alphabetical by label, including the conditional Data Segments entry.
   return [
     ...ROLE_MINING_SUBLINKS,
@@ -148,7 +149,8 @@ function isSubLinkActive(pathname, subPath) {
 // drawer (shown on demand), so the two can never drift apart. `onNavigate`
 // fires after every navigation — the sidebar leaves it a no-op, the drawer
 // uses it to close itself.
-function NavContent({ onNavigate = () => {} }) {
+function NavContent({ onNavigate = () => {}, inDrawer = false }) {
+  const branding = useBranding();
   const navigate = useNavigate();
   const location = useLocation();
   const isActive = useActiveTab();
@@ -181,6 +183,12 @@ function NavContent({ onNavigate = () => {} }) {
 
   return (
     <div className="flex flex-col h-full">
+      <div className={`brand-nav-card rounded-xl px-3 py-2.5 mb-4 ${inDrawer ? "mt-8" : ""}`}>
+        <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75">Admin Studio</p>
+        <p className="text-sm font-semibold truncate" title={branding?.productName || undefined}>
+          {branding?.productName || "Identity Security Cloud"}
+        </p>
+      </div>
       <nav className="flex-1 flex flex-col gap-1">
         {TABS.map(({ path, label, Icon }) => {
           // Browse's sub-links live under different path prefixes than its
@@ -215,7 +223,7 @@ function NavContent({ onNavigate = () => {} }) {
                   }
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                  active ? "bg-blue-50 text-blue-600" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                  active ? "brand-nav-active" : "brand-nav-item"
                 }`}
               >
                 <Icon size={20} strokeWidth={active ? 2.5 : 1.8} />
@@ -240,7 +248,7 @@ function NavContent({ onNavigate = () => {} }) {
                 )}
               </button>
               {isRoleMiningTab && roleMiningExpanded && (
-                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l border-gray-100">
+                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l brand-nav-rule">
                   {roleMiningSublinks.map(({ path: subPath, label: subLabel, Icon: SubIcon }) => {
                     const subActive = isSubLinkActive(location.pathname, subPath);
                     return (
@@ -248,7 +256,7 @@ function NavContent({ onNavigate = () => {} }) {
                         key={subPath}
                         onClick={() => go(subPath)}
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left ${
-                          subActive ? "text-blue-600 bg-blue-50" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                          subActive ? "brand-nav-active" : "brand-nav-item"
                         }`}
                       >
                         <SubIcon size={14} strokeWidth={1.8} />
@@ -259,7 +267,7 @@ function NavContent({ onNavigate = () => {} }) {
                 </div>
               )}
               {isToolsTab && toolsExpanded && (
-                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l border-gray-100">
+                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l brand-nav-rule">
                   {TOOLS_SUBLINKS.map(({ path: subPath, label: subLabel, Icon: SubIcon }) => {
                     const subActive = isSubLinkActive(location.pathname, subPath);
                     return (
@@ -267,7 +275,7 @@ function NavContent({ onNavigate = () => {} }) {
                         key={subPath}
                         onClick={() => go(subPath)}
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left ${
-                          subActive ? "text-blue-600 bg-blue-50" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                          subActive ? "brand-nav-active" : "brand-nav-item"
                         }`}
                       >
                         <SubIcon size={14} strokeWidth={1.8} />
@@ -278,7 +286,7 @@ function NavContent({ onNavigate = () => {} }) {
                 </div>
               )}
               {isStudioTab && studioExpanded && (
-                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l border-gray-100">
+                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l brand-nav-rule">
                   {STUDIO_SETTINGS_SUBLINKS.map(({ path: subPath, label: subLabel, Icon: SubIcon }) => {
                     const subActive = isSubLinkActive(location.pathname, subPath);
                     return (
@@ -286,7 +294,7 @@ function NavContent({ onNavigate = () => {} }) {
                         key={subPath}
                         onClick={() => go(subPath)}
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left ${
-                          subActive ? "text-blue-600 bg-blue-50" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                          subActive ? "brand-nav-active" : "brand-nav-item"
                         }`}
                       >
                         <SubIcon size={14} strokeWidth={1.8} />
@@ -297,7 +305,7 @@ function NavContent({ onNavigate = () => {} }) {
                 </div>
               )}
               {isBackupRestoreTab && backupRestoreExpanded && (
-                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l border-gray-100">
+                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l brand-nav-rule">
                   {BACKUP_RESTORE_SUBLINKS.map(({ path: subPath, label: subLabel, Icon: SubIcon }) => {
                     const subActive = isSubLinkActive(location.pathname, subPath);
                     return (
@@ -305,7 +313,7 @@ function NavContent({ onNavigate = () => {} }) {
                         key={subPath}
                         onClick={() => go(subPath)}
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left ${
-                          subActive ? "text-blue-600 bg-blue-50" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                          subActive ? "brand-nav-active" : "brand-nav-item"
                         }`}
                       >
                         <SubIcon size={14} strokeWidth={1.8} />
@@ -316,7 +324,7 @@ function NavContent({ onNavigate = () => {} }) {
                 </div>
               )}
               {isBrowseTab && browseExpanded && (
-                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l border-gray-100">
+                <div className="flex flex-col gap-0.5 mt-0.5 ml-4 pl-3 border-l brand-nav-rule">
                   {browseSublinks.map(({ path: subPath, label: subLabel, Icon: SubIcon }) => {
                     const subActive = isSubLinkActive(location.pathname, subPath);
                     return (
@@ -324,7 +332,7 @@ function NavContent({ onNavigate = () => {} }) {
                         key={subPath}
                         onClick={() => go(subPath)}
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-left ${
-                          subActive ? "text-blue-600 bg-blue-50" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                          subActive ? "brand-nav-active" : "brand-nav-item"
                         }`}
                       >
                         <SubIcon size={14} strokeWidth={1.8} />
@@ -338,7 +346,7 @@ function NavContent({ onNavigate = () => {} }) {
           );
         })}
       </nav>
-      <p className="text-center text-[11px] text-gray-500 mt-4">v{APP_VERSION}</p>
+      <p className="text-center text-[11px] opacity-70 mt-4">v{APP_VERSION}</p>
     </div>
   );
 }
@@ -346,7 +354,7 @@ function NavContent({ onNavigate = () => {} }) {
 // Left sidebar nav — desktop / wide viewports.
 export function SideNav() {
   return (
-    <div className="hidden md:flex md:flex-col w-56 flex-shrink-0 bg-white border-r border-gray-200 min-h-screen px-3 py-6">
+    <div className="hidden md:flex md:flex-col w-56 flex-shrink-0 brand-sidebar min-h-screen px-3 py-6">
       <NavContent />
     </div>
   );
@@ -362,18 +370,18 @@ export function MobileNavDrawer() {
     <div className="fixed inset-0 z-40 md:hidden">
       <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
       <div
-        className="absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] bg-white shadow-xl overflow-y-auto px-3 pb-6"
+        className="absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] brand-sidebar shadow-xl overflow-y-auto px-3 pb-6"
         style={{ paddingTop: "max(1.5rem, env(safe-area-inset-top))" }}
       >
         <button
           onClick={() => setOpen(false)}
-          className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
+          className="absolute right-3 top-3 opacity-70 hover:opacity-100"
           style={{ top: "max(0.75rem, env(safe-area-inset-top))" }}
           aria-label="Close menu"
         >
           <X size={22} />
         </button>
-        <NavContent onNavigate={() => setOpen(false)} />
+        <NavContent onNavigate={() => setOpen(false)} inDrawer />
       </div>
     </div>
   );
