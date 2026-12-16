@@ -107,9 +107,6 @@ export default function ApplicationsPage() {
       const chosen = await enrichAppsForReport(list.filter((r) => selected.has(r.id)));
       return printApplicationsDetailPdf({ tenant, apps: chosen });
     },
-    onSuccess: (opened) => {
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
-    },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
 
@@ -148,9 +145,8 @@ export default function ApplicationsPage() {
       const tenant = getCredentials()?.tenant;
       return printApplicationsListPdf({ tenant, apps: list, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -161,9 +157,8 @@ export default function ApplicationsPage() {
       const tenant = getCredentials()?.tenant;
       return printApplicationsDetailPdf({ tenant, apps, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -248,7 +243,7 @@ export default function ApplicationsPage() {
                 />
                 <IconButton
                   icon={Printer}
-                  title="Print applications"
+                  title="Download PDF of applications"
                   onClick={() => setPrintMenuOpen((v) => !v)}
                   disabled={printPending}
                 />
@@ -335,7 +330,7 @@ export default function ApplicationsPage() {
                   { icon: Trash2, title: `Delete Selected Applications (${selected.size})`, onClick: () => setConfirmOpen(true), danger: true },
                   {
                     icon: Printer,
-                    title: `Print Detail for Selected (${selected.size})`,
+                    title: `Download Detail PDF for Selected (${selected.size})`,
                     onClick: () => printSelectedDetail.mutate(),
                     loading: printSelectedDetail.isPending,
                   },

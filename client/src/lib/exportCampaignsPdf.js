@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
 import { campaignStatusLabel, campaignTypeLabel, campaignScopeText, summarizeReviewItems, accessTypeLabel } from "./campaigns";
 
 function pdfFilename(tenant, suffix) {
@@ -106,8 +106,7 @@ function writeCampaignDetail(doc, { campaign: c, reviewItems }) {
 
 export function printCampaignListPdf({ tenant, groups, title }) {
   const doc = buildListPdf({ tenant, groups, title });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, pdfFilename(tenant, "list"));
+  return downloadPdf(doc, pdfFilename(tenant, "list"));
 }
 
 /** One section per campaign: settings, then its users and access items from reviewItemsById (optional). */
@@ -122,6 +121,5 @@ export function printCampaignsDetailPdf({ tenant, campaigns, reviewItemsById = {
   // Footer (campaign name, Page X of Y) and a "(continued)" header on every
   // page after a campaign's first — see stampSectionPages.
   stampSectionPages(doc, sections);
-  doc.autoPrint();
-  return openPdfOrDownload(doc, pdfFilename(tenant, campaigns.length === 1 ? "campaign" : "campaigns-detail"));
+  return downloadPdf(doc, pdfFilename(tenant, campaigns.length === 1 ? "campaign" : "campaigns-detail"));
 }

@@ -229,12 +229,10 @@ export function AccessSegmentScanDetailPage() {
             {suggestions.length > 0 && (
               <button
                 onClick={() => {
-                  if (!printAccessSegmentScanPdf({ tenant: getCredentials()?.tenant, scan })) {
-                    toast("Pop-up blocked — downloaded the PDF instead");
-                  }
+                  printAccessSegmentScanPdf({ tenant: getCredentials()?.tenant, scan });
                 }}
                 className="flex items-center gap-1 text-blue-600 text-sm font-medium"
-                title="Print"
+                title="Download PDF"
               >
                 <Printer size={16} />
               </button>

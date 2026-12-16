@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
 
 // PDFs for ISC Segments (access-request Segments, not Data Segments): the
 // Mining > Segments draft, and the Browse > Segments list (basic and
@@ -56,8 +56,7 @@ function accessTables(doc, y, { roles, accessProfiles, entitlements }) {
 }
 
 function print(doc, filename) {
-  doc.autoPrint();
-  return openPdfOrDownload(doc, filename);
+  return downloadPdf(doc, filename);
 }
 
 // ─── Mining > Segments draft ─────────────────────────────────────────────────

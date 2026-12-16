@@ -84,14 +84,13 @@ export function AutoConvertModal({ session, onClose }) {
 
   function openPdf() {
     const tenant = getCredentials()?.tenant;
-    const opened = printAutoConvertPdf({
+    printAutoConvertPdf({
       tenant,
       entries,
       startedAt: startedAtRef.current,
       options: optionsRef.current,
       cancelled: !!outcome?.cancelled,
     });
-    if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
   }
 
   function saveLog() {

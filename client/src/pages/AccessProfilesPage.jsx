@@ -198,9 +198,8 @@ export default function AccessProfilesPage() {
       const tenant = getCredentials()?.tenant;
       return printAccessProfilesListPdf({ tenant, profiles: list, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -211,9 +210,8 @@ export default function AccessProfilesPage() {
       const tenant = getCredentials()?.tenant;
       return printAccessProfilesDetailPdf({ tenant, profiles, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -228,9 +226,6 @@ export default function AccessProfilesPage() {
       const tenant = getCredentials()?.tenant;
       const chosen = await enrichProfilesForReport(list.filter((r) => selected.has(r.id)));
       return printAccessProfilesDetailPdf({ tenant, profiles: chosen });
-    },
-    onSuccess: (opened) => {
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -402,7 +397,7 @@ export default function AccessProfilesPage() {
                 />
                 <IconButton
                   icon={Printer}
-                  title="Print access profiles"
+                  title="Download PDF of access profiles"
                   onClick={() => setPrintMenuOpen((v) => !v)}
                   disabled={printPending}
                 />
@@ -504,7 +499,7 @@ export default function AccessProfilesPage() {
                   },
                   {
                     icon: Printer,
-                    title: `Print Detail for Selected (${selected.size})`,
+                    title: `Download Detail PDF for Selected (${selected.size})`,
                     onClick: () => printSelectedDetail.mutate(),
                     loading: printSelectedDetail.isPending,
                   },

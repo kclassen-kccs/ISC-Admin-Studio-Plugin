@@ -537,12 +537,10 @@ export function RoleEvalScanDetailPage() {
             />
             <IconButton
               icon={Printer}
-              title="Print this evaluation"
+              title="Download PDF of this evaluation"
               onClick={() => {
                 const tenant = getCredentials()?.tenant;
-                if (!printRoleEvalScanPdf({ tenant, scan })) {
-                  toast("Pop-up blocked — downloaded the PDF instead");
-                }
+                printRoleEvalScanPdf({ tenant, scan });
               }}
             />
             {scan.status === "running" && (

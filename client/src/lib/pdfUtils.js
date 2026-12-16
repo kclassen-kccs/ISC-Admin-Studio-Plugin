@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import toast from "react-hot-toast";
 
 // File names can't contain slashes/colons — replace anything the OS would
 // reject with a dash, and drop the day/time down to minute precision so
@@ -39,38 +40,23 @@ export function reportsZipFilename(objectLabel) {
 
 export const PDF_GREY_HEAD = [107, 114, 128];
 
-// Popup blockers signal a blocked window inconsistently across browsers:
-// Chrome/Firefox return null/undefined from window.open, but Safari (and
-// some Chrome configurations) instead return a real Window object that's
-// already closed — checking `!win` alone caught the first case but silently
-// did nothing in the second ("works in some cases, not others"). Checking
-// `.closed` too, and treating a missing `.closed` property as blocked as
-// well, catches both.
-function isPopupBlocked(win) {
-  return !win || win.closed || typeof win.closed === "undefined";
-}
-
-export function openPdfOrDownload(doc, filename) {
-  const win = window.open(doc.output("bloburl"), "_blank");
-  if (isPopupBlocked(win)) {
-    doc.save(filename);
-    return false;
-  }
+// Reports are downloaded, never opened in a new window: ISC runs the plugin
+// in a sandboxed iframe where window.open is always popup-blocked. The user
+// prints the PDF from their own viewer.
+export function downloadPdf(doc, filename) {
+  doc.save(filename);
+  toast.success(`Downloaded ${filename}`);
   return true;
 }
 
-// Same fallback, for a plain blob/object URL that isn't a jsPDF document
-// (e.g. a saved report fetched from the server as a blob) — downloads via a
-// temporary anchor tag instead of jsPDF's own doc.save().
-export function openBlobUrlOrDownload(url, filename) {
-  const win = window.open(url, "_blank");
-  if (isPopupBlocked(win)) {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    return false;
-  }
+// Same, for a blob/object URL that isn't a jsPDF document (e.g. a saved
+// report fetched from the server as a blob).
+export function downloadBlobUrl(url, filename) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  toast.success(`Downloaded ${filename}`);
   return true;
 }
 

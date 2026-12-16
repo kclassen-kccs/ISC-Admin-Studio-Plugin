@@ -289,12 +289,10 @@ export function AttributeSyncScanDetailPage() {
             />
             <IconButton
               icon={Printer}
-              title="Print this scan"
+              title="Download PDF of this scan"
               onClick={() => {
                 const tenant = getCredentials()?.tenant;
-                if (!printAttributeSyncScanPdf({ tenant, scan })) {
-                  toast("Pop-up blocked — downloaded the PDF instead");
-                }
+                printAttributeSyncScanPdf({ tenant, scan });
               }}
             />
           </div>

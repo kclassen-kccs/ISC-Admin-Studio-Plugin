@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
 import { describeCertSettings, describeCertFilters, certificationCriteriaText } from "./certificationSettings";
 
 const ACCESS_TYPE_LABELS = { ROLE: "Role", ACCESS_PROFILE: "Access Profile", ENTITLEMENT: "Entitlement" };
@@ -145,24 +145,21 @@ function buildCampaignPdf({ run, campaign }) {
   return doc;
 }
 
-/** Summary: one table of every campaign in the run. Returns false if the pop-up was blocked (downloaded instead). */
+/** Summary: one table of every campaign in the run. */
 export function printCertificationRunSummaryPdf({ tenant, run }) {
   const doc = buildSummaryPdf({ tenant, run });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, certificationRunPdfFilename(tenant, "summary"));
+  return downloadPdf(doc, certificationRunPdfFilename(tenant, "summary"));
 }
 
 /** Detailed: the summary table, then a section per campaign with its users and every access item. Needs a run fetched with full: true. */
 export function printCertificationRunDetailPdf({ tenant, run }) {
   const doc = buildDetailPdf({ tenant, run });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, certificationRunPdfFilename(tenant, "detailed"));
+  return downloadPdf(doc, certificationRunPdfFilename(tenant, "detailed"));
 }
 
 /** One campaign: settings header, users, access items. */
 export function printCertificationCampaignPdf({ tenant, run, campaign }) {
   const doc = buildCampaignPdf({ run, campaign });
-  doc.autoPrint();
   const slug = String(campaign.value || "campaign").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  return openPdfOrDownload(doc, certificationRunPdfFilename(tenant, `campaign-${slug}`));
+  return downloadPdf(doc, certificationRunPdfFilename(tenant, `campaign-${slug}`));
 }

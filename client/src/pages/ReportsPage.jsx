@@ -4,20 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText, ChevronRight } from "lucide-react";
 import toast from "react-hot-toast";
 import { listMyReports, getReportBlob } from "../lib/sailpoint";
-import { openBlobUrlOrDownload } from "../lib/pdfUtils";
+import { downloadBlobUrl } from "../lib/pdfUtils";
 import { TopBar } from "../components/TopBar";
 import { SkeletonList, EmptyState, ErrorBox, ListRow, Spinner } from "../components/ui";
 
-// Opens a saved report's PDF as a blob: the route requires the x-sp-session
-// header, which a plain <a href>/window.open(url) can't send — same
-// popup-blocker fallback (download instead) used by every client-generated
-// PDF elsewhere in the app.
+// Downloads a saved report's PDF via a blob: the route requires the
+// x-sp-session header, which a plain <a href> can't send.
 async function openReportPdf(id, filename) {
   const blob = await getReportBlob(id);
   const blobUrl = URL.createObjectURL(blob);
-  if (!openBlobUrlOrDownload(blobUrl, filename || "report.pdf")) {
-    toast("Pop-up blocked — downloaded the PDF instead");
-  }
+  downloadBlobUrl(blobUrl, filename || "report.pdf");
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 }
 
 export default function ReportsPage() {

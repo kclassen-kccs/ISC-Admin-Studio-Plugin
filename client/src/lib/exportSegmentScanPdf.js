@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
 
 export function segmentScanPdfFilename(tenant) {
   return `${tenant || "segment-scan"}_${filenameStamp(new Date())}.pdf`;
@@ -125,13 +125,8 @@ export function exportSegmentScanPdf({ tenant, scan }) {
   buildSegmentScanPdf({ tenant, scan }).save(segmentScanPdfFilename(tenant));
 }
 
-/**
- * Opens the same PDF in a new tab with the print dialog already triggered.
- * Popup blockers can stop the window opening, so fall back to downloading
- * rather than appearing to do nothing.
- */
+/** Downloads the same PDF for printing. */
 export function printSegmentScanPdf({ tenant, scan }) {
   const doc = buildSegmentScanPdf({ tenant, scan });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, segmentScanPdfFilename(tenant));
+  return downloadPdf(doc, segmentScanPdfFilename(tenant));
 }

@@ -382,9 +382,6 @@ export default function EntitlementsPage() {
       const enriched = await enrichEntitlementsForReport(chosen, !!schemaAnalysis?.createDataSegments);
       return printEntitlementsDetailPdf({ tenant, entitlements: enriched });
     },
-    onSuccess: (opened) => {
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
-    },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
 
@@ -644,7 +641,7 @@ export default function EntitlementsPage() {
                   },
                   {
                     icon: Printer,
-                    title: `Print Selected (${selected.size})`,
+                    title: `Download PDF for Selected (${selected.size})`,
                     onClick: () => printSelected.mutate(),
                     loading: printSelected.isPending,
                   },

@@ -1272,7 +1272,7 @@ export default function RoleDetailPage() {
               />
               <IconButton
                 icon={Printer}
-                title="Print"
+                title="Download PDF"
                 loading={printing}
                 onClick={async () => {
                   setPrinting(true);
@@ -1309,9 +1309,7 @@ export default function RoleDetailPage() {
                     if (missing.length) {
                       toast.error(`Identities could not be loaded for ${missing.join(", ")} — the printout marks those sections.`);
                     }
-                    if (!printRolePdf({ tenant, role, dimensions: dims })) {
-                      toast("Pop-up blocked — downloaded the PDF instead");
-                    }
+                    printRolePdf({ tenant, role, dimensions: dims });
                   } catch (err) {
                     toast.error(err?.message || "Could not build the printout");
                   } finally {

@@ -383,12 +383,10 @@ export function SegmentScanDetailPage() {
               <button
                 onClick={() => {
                   const tenant = getCredentials()?.tenant;
-                  if (!printSegmentScanPdf({ tenant, scan })) {
-                    toast("Pop-up blocked — downloaded the PDF instead");
-                  }
+                  printSegmentScanPdf({ tenant, scan });
                 }}
                 className="flex items-center gap-1 text-blue-600 text-sm font-medium"
-                title="Print"
+                title="Download PDF"
               >
                 <Printer size={16} />
               </button>

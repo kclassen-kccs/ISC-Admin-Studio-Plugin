@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf } from "./pdfUtils";
 
 export function attributeSyncScanPdfFilename(tenant) {
   return `${tenant || "attribute-sync-scan"}_${filenameStamp(new Date())}.pdf`;
@@ -84,13 +84,8 @@ export function exportAttributeSyncScanPdf({ tenant, scan }) {
   buildAttributeSyncScanPdf({ tenant, scan }).save(attributeSyncScanPdfFilename(tenant));
 }
 
-/**
- * Opens the same PDF in a new tab with the print dialog already triggered.
- * Popup blockers can stop the window opening, so fall back to downloading
- * rather than appearing to do nothing.
- */
+/** Downloads the same PDF for printing. */
 export function printAttributeSyncScanPdf({ tenant, scan }) {
   const doc = buildAttributeSyncScanPdf({ tenant, scan });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, attributeSyncScanPdfFilename(tenant));
+  return downloadPdf(doc, attributeSyncScanPdfFilename(tenant));
 }

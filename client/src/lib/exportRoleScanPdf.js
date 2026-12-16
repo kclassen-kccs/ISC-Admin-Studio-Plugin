@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
 import { displayRoleName } from "./roleNaming";
 
 export function roleScanPdfFilename(tenant) {
@@ -194,13 +194,8 @@ export function exportRoleScanPdf({ tenant, scan, groups, createDynamicRoles, at
   buildRoleScanPdf({ tenant, scan, groups, createDynamicRoles, attributeSeparator }).save(roleScanPdfFilename(tenant));
 }
 
-/**
- * Opens the same PDF in a new tab with the print dialog already triggered.
- * Popup blockers can stop the window opening, so fall back to downloading
- * rather than appearing to do nothing.
- */
+/** Downloads the same PDF for printing. */
 export function printRoleScanPdf({ tenant, scan, groups, createDynamicRoles, attributeSeparator }) {
   const doc = buildRoleScanPdf({ tenant, scan, groups, createDynamicRoles, attributeSeparator });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, roleScanPdfFilename(tenant));
+  return downloadPdf(doc, roleScanPdfFilename(tenant));
 }

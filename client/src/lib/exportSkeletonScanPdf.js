@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf } from "./pdfUtils";
 
 export function skeletonScanPdfFilename(tenant) {
   return `${tenant || "skeleton-role-model"}_draft_${filenameStamp(new Date())}.pdf`;
@@ -123,9 +123,8 @@ function buildSkeletonScanPdf({ tenant, scan }) {
   return doc;
 }
 
-/** Opens the PDF in a new tab with the print dialog already triggered; falls back to a download if blocked. */
+/** Downloads the PDF for printing. */
 export function printSkeletonScanPdf({ tenant, scan }) {
   const doc = buildSkeletonScanPdf({ tenant, scan });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, skeletonScanPdfFilename(tenant));
+  return downloadPdf(doc, skeletonScanPdfFilename(tenant));
 }

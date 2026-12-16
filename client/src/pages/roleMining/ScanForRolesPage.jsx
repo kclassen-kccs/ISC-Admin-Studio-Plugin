@@ -840,12 +840,10 @@ export function RoleScanDetailPage() {
               />
               <button
                 onClick={() => {
-                  if (!printRoleScanPdf({ tenant, scan, groups, createDynamicRoles, attributeSeparator })) {
-                    toast("Pop-up blocked — downloaded the PDF instead");
-                  }
+                  printRoleScanPdf({ tenant, scan, groups, createDynamicRoles, attributeSeparator });
                 }}
                 className="flex items-center gap-1 text-blue-600 text-sm font-medium"
-                title="Print"
+                title="Download PDF"
               >
                 <Printer size={16} />
               </button>

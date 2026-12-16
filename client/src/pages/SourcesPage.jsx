@@ -77,9 +77,6 @@ export default function SourcesPage() {
       const tenant = getCredentials()?.tenant;
       return printSourcesListPdf({ tenant, sources: list, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
-    },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
 
@@ -88,9 +85,6 @@ export default function SourcesPage() {
       const tenant = getCredentials()?.tenant;
       const chosen = list.filter((s) => selected.has(s.id));
       return printSourcesDetailPdf({ tenant, sources: chosen });
-    },
-    onSuccess: (opened) => {
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -122,7 +116,7 @@ export default function SourcesPage() {
             {list.length > 0 && (
               <IconButton
                 icon={Printer}
-                title="Print sources"
+                title="Download PDF of sources"
                 onClick={() => printList.mutate()}
                 loading={printList.isPending}
               />
@@ -203,7 +197,7 @@ export default function SourcesPage() {
                   },
                   {
                     icon: Printer,
-                    title: `Print Detail for Selected (${selected.size})`,
+                    title: `Download Detail PDF for Selected (${selected.size})`,
                     onClick: () => printSelectedDetail.mutate(),
                     loading: printSelectedDetail.isPending,
                   },

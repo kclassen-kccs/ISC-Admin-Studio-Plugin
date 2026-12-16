@@ -262,9 +262,6 @@ export default function RolesPage() {
       const chosen = await enrichRolesForReport(list.filter((r) => selected.has(r.id)));
       return printRolesDetailPdf({ tenant, roles: chosen });
     },
-    onSuccess: (opened) => {
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
-    },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
 
@@ -529,9 +526,8 @@ export default function RolesPage() {
       const tenant = getCredentials()?.tenant;
       return printRolesListPdf({ tenant, roles: list, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -542,9 +538,8 @@ export default function RolesPage() {
       const tenant = getCredentials()?.tenant;
       return printRolesDetailPdf({ tenant, roles: enrichedRoles, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -569,9 +564,8 @@ export default function RolesPage() {
       const tenant = getCredentials()?.tenant;
       return printRolesBriefPdf({ tenant, roles, searchQuery: debouncedSearch || undefined });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -629,7 +623,7 @@ export default function RolesPage() {
               />
               <IconButton
                 icon={Printer}
-                title="Print roles"
+                title="Download PDF of roles"
                 onClick={() => setPrintMenuOpen((v) => !v)}
                 disabled={printPending}
               />
@@ -854,7 +848,7 @@ export default function RolesPage() {
                   },
                   {
                     icon: Printer,
-                    title: `Print Detail for Selected (${selected.size})`,
+                    title: `Download Detail PDF for Selected (${selected.size})`,
                     onClick: () => printSelectedDetail.mutate(),
                     loading: printSelectedDetail.isPending,
                   },

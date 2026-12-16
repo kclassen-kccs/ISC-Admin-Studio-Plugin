@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
 
 // Browse > Parameters reports. Private fields are never in the data (ISC
 // only returns public fields) and are printed masked, not omitted, so the
@@ -40,7 +40,7 @@ export function printParametersListPdf({ tenant, rows, searchQuery }) {
     headStyles: { fillColor: GREY_HEAD },
   });
   stampSectionPages(doc, []);
-  return openPdfOrDownload(doc, filename());
+  return downloadPdf(doc, filename());
 }
 
 /**
@@ -92,5 +92,5 @@ export function printParametersDetailPdf({ tenant, rows, searchQuery }) {
     sections.push({ name: r.name, first, last: doc.getNumberOfPages() });
   }
   stampSectionPages(doc, sections);
-  return openPdfOrDownload(doc, filename());
+  return downloadPdf(doc, filename());
 }

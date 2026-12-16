@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf } from "./pdfUtils";
 
 export function entitlementPdfFilename(entitlement) {
   return `${entitlement?.name || entitlement?.value || "entitlement"}_${filenameStamp(new Date())}.pdf`;
@@ -150,15 +150,10 @@ function buildEntitlementPdf({ tenant, entitlement, members, totalMembers, roles
   return doc;
 }
 
-/**
- * Opens the entitlement's PDF in a new tab with the print dialog already
- * triggered. Popup blockers can stop the window opening, so fall back to
- * downloading rather than appearing to do nothing.
- */
+/** Downloads the entitlement's PDF for printing. */
 export function printEntitlementPdf({ tenant, entitlement, members, totalMembers, roles, accessProfiles, applications, segments }) {
   const doc = buildEntitlementPdf({ tenant, entitlement, members, totalMembers, roles, accessProfiles, applications, segments });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, entitlementPdfFilename(entitlement));
+  return downloadPdf(doc, entitlementPdfFilename(entitlement));
 }
 
 export function entitlementsDetailPdfFilename() {
@@ -217,8 +212,7 @@ function buildEntitlementsDetailPdf({ tenant, entitlements, searchQuery }) {
 
 export function printEntitlementsDetailPdf({ tenant, entitlements, searchQuery }) {
   const doc = buildEntitlementsDetailPdf({ tenant, entitlements, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, entitlementsDetailPdfFilename());
+  return downloadPdf(doc, entitlementsDetailPdfFilename());
 }
 
 // Same detail report as printEntitlementsDetailPdf, but returned as base64

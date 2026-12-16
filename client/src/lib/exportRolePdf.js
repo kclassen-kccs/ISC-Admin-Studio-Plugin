@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf, stampSectionPages, SECTION_TABLE_MARGIN } from "./pdfUtils";
 import { describeMembership } from "./roleMembership";
 
 // Identities as a wrapped, comma-separated run of names rather than a table
@@ -199,15 +199,10 @@ function buildRolePdf({ tenant, role, dimensions, doc: existingDoc, newPage, sea
   return doc;
 }
 
-/**
- * Opens the role's PDF in a new tab with the print dialog already
- * triggered. Popup blockers can stop the window opening, so fall back to
- * downloading rather than appearing to do nothing.
- */
+/** Downloads the role's PDF for printing. */
 export function printRolePdf({ tenant, role, dimensions }) {
   const doc = buildRolePdf({ tenant, role, dimensions });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, rolePdfFilename(role));
+  return downloadPdf(doc, rolePdfFilename(role));
 }
 
 export function rolesListPdfFilename() {
@@ -306,20 +301,17 @@ function buildRolesBriefPdf({ tenant, roles, searchQuery }) {
 
 export function printRolesBriefPdf({ tenant, roles, searchQuery }) {
   const doc = buildRolesBriefPdf({ tenant, roles, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, rolesListPdfFilename());
+  return downloadPdf(doc, rolesListPdfFilename());
 }
 
 export function printRolesListPdf({ tenant, roles, searchQuery }) {
   const doc = buildRolesListPdf({ tenant, roles, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, rolesListPdfFilename());
+  return downloadPdf(doc, rolesListPdfFilename());
 }
 
 export function printRolesDetailPdf({ tenant, roles, searchQuery }) {
   const doc = buildRolesDetailPdf({ tenant, roles, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, rolesListPdfFilename());
+  return downloadPdf(doc, rolesListPdfFilename());
 }
 
 // Same detail report as printRolesDetailPdf, but returned as base64 (no
@@ -364,8 +356,7 @@ function buildSegmentsListPdf({ tenant, segments, searchQuery }) {
 
 export function printSegmentsListPdf({ tenant, segments, searchQuery }) {
   const doc = buildSegmentsListPdf({ tenant, segments, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, segmentsListPdfFilename());
+  return downloadPdf(doc, segmentsListPdfFilename());
 }
 
 // Same plain-English rendering as SegmentDetailPage's own describeExpression
@@ -517,8 +508,7 @@ function buildSegmentsDetailPdf({ tenant, segments, searchQuery }) {
 
 export function printSegmentsDetailPdf({ tenant, segments, searchQuery }) {
   const doc = buildSegmentsDetailPdf({ tenant, segments, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, segmentsListPdfFilename());
+  return downloadPdf(doc, segmentsListPdfFilename());
 }
 
 // ─── Sources ─────────────────────────────────────────────────────────────────
@@ -553,8 +543,7 @@ function buildSourcesListPdf({ tenant, sources, searchQuery }) {
 
 export function printSourcesListPdf({ tenant, sources, searchQuery }) {
   const doc = buildSourcesListPdf({ tenant, sources, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, sourcesListPdfFilename());
+  return downloadPdf(doc, sourcesListPdfFilename());
 }
 
 // Full detail for a set of (typically selected) Sources — one page per
@@ -597,8 +586,7 @@ function buildSourcesDetailPdf({ tenant, sources }) {
 
 export function printSourcesDetailPdf({ tenant, sources }) {
   const doc = buildSourcesDetailPdf({ tenant, sources });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, sourcesListPdfFilename());
+  return downloadPdf(doc, sourcesListPdfFilename());
 }
 
 // Same base64 technique as buildRolesDetailPdfBase64 — used by the Sources
@@ -643,8 +631,7 @@ function buildAccessProfilesListPdf({ tenant, profiles, searchQuery }) {
 
 export function printAccessProfilesListPdf({ tenant, profiles, searchQuery }) {
   const doc = buildAccessProfilesListPdf({ tenant, profiles, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, accessProfilesListPdfFilename());
+  return downloadPdf(doc, accessProfilesListPdfFilename());
 }
 
 /**
@@ -732,8 +719,7 @@ function buildAccessProfilesDetailPdf({ tenant, profiles, searchQuery }) {
 
 export function printAccessProfilesDetailPdf({ tenant, profiles, searchQuery }) {
   const doc = buildAccessProfilesDetailPdf({ tenant, profiles, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, accessProfilesListPdfFilename());
+  return downloadPdf(doc, accessProfilesListPdfFilename());
 }
 
 // Same base64 technique as buildRolesDetailPdfBase64 — used by the Access
@@ -780,8 +766,7 @@ function buildApplicationsListPdf({ tenant, apps, searchQuery }) {
 
 export function printApplicationsListPdf({ tenant, apps, searchQuery }) {
   const doc = buildApplicationsListPdf({ tenant, apps, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, applicationsListPdfFilename());
+  return downloadPdf(doc, applicationsListPdfFilename());
 }
 
 
@@ -872,6 +857,5 @@ function buildApplicationsDetailPdf({ tenant, apps, searchQuery }) {
 
 export function printApplicationsDetailPdf({ tenant, apps, searchQuery }) {
   const doc = buildApplicationsDetailPdf({ tenant, apps, searchQuery });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, applicationsListPdfFilename());
+  return downloadPdf(doc, applicationsListPdfFilename());
 }

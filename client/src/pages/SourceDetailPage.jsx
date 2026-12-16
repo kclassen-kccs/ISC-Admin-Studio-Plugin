@@ -90,7 +90,7 @@ function EntitlementsPanel({ sourceId, sourceName, onNavigateEntitlement }) {
   const print = useMutation({
     mutationFn: async () => {
       const all = await listAllEntitlementsBySource(sourceId, { query: debouncedSearch || undefined });
-      if (!printSourceEntitlementsPdf({ tenant, sourceName, entitlements: all, query: debouncedSearch || "" })) toast("Pop-up blocked — downloaded the PDF instead");
+      printSourceEntitlementsPdf({ tenant, sourceName, entitlements: all, query: debouncedSearch || "" });
       return all.length;
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
@@ -214,7 +214,7 @@ function EntitlementsPanel({ sourceId, sourceName, onNavigateEntitlement }) {
             </label>
             <IconButton
               icon={Printer}
-              title={`Print entitlement list${typeof total === "number" ? ` (${total.toLocaleString()} entitlements)` : ""}${debouncedSearch ? ` matching "${debouncedSearch}"` : ""}`}
+              title={`Download PDF of entitlement list${typeof total === "number" ? ` (${total.toLocaleString()} entitlements)` : ""}${debouncedSearch ? ` matching "${debouncedSearch}"` : ""}`}
               onClick={() => print.mutate()}
               loading={print.isPending}
             />
@@ -566,7 +566,7 @@ function AccountsPanel({ sourceId, sourceType, sourceName }) {
   const print = useMutation({
     mutationFn: async () => {
       const all = await listAllAccountsBySource(sourceId, { query: debouncedSearch || undefined });
-      if (!printSourceAccountsPdf({ tenant, sourceName, accounts: all, query: debouncedSearch || "" })) toast("Pop-up blocked — downloaded the PDF instead");
+      printSourceAccountsPdf({ tenant, sourceName, accounts: all, query: debouncedSearch || "" });
       return all.length;
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
@@ -632,7 +632,7 @@ function AccountsPanel({ sourceId, sourceType, sourceName }) {
           <div className="flex items-center justify-end px-4 pt-2 gap-3">
             <IconButton
               icon={Printer}
-              title={`Print account list${total !== undefined ? ` (${total.toLocaleString()} accounts)` : ""}${debouncedSearch ? ` matching "${debouncedSearch}"` : ""}`}
+              title={`Download PDF of account list${total !== undefined ? ` (${total.toLocaleString()} accounts)` : ""}${debouncedSearch ? ` matching "${debouncedSearch}"` : ""}`}
               onClick={() => print.mutate()}
               loading={print.isPending}
             />

@@ -111,9 +111,8 @@ export default function SegmentsPage() {
       const tenant = getCredentials()?.tenant;
       return printSegmentsListPdf({ tenant, segments: printTargets, searchQuery: printSearchQuery });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -124,9 +123,8 @@ export default function SegmentsPage() {
       const enriched = await enrichSegmentsForReport(printTargets);
       return printSegmentsDetailPdf({ tenant, segments: enriched, searchQuery: printSearchQuery });
     },
-    onSuccess: (opened) => {
+    onSuccess: () => {
       setPrintMenuOpen(false);
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -297,7 +295,7 @@ export default function SegmentsPage() {
             <div className="relative">
               <IconButton
                 icon={Printer}
-                title={selected.size > 0 ? `Print ${selected.size} selected` : "Print data segments"}
+                title={selected.size > 0 ? `Download PDF of ${selected.size} selected` : "Download PDF of data segments"}
                 onClick={() => setPrintMenuOpen((v) => !v)}
                 disabled={printPending}
               />
@@ -434,7 +432,7 @@ export default function SegmentsPage() {
                       }]),
                   {
                     icon: Printer,
-                    title: `Print Detail for Selected (${selected.size})`,
+                    title: `Download Detail PDF for Selected (${selected.size})`,
                     onClick: () => printDetail.mutate(),
                     loading: printDetail.isPending,
                     disabled: bulkSetActive.isPending || bulkDelete.isPending || printPending,

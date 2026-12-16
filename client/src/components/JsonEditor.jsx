@@ -401,37 +401,3 @@ export function JsonFindReplaceBar({ find, onClose }) {
     </div>
   );
 }
-
-// ─── Print ────────────────────────────────────────────────────────────────────
-
-/**
- * Opens the document in a print window, syntax-highlighted and wrapped the
- * same way the editor shows it. Returns false when a pop-up blocker stopped
- * the window (same detection as pdfUtils' openPdfOrDownload — Safari hands
- * back an already-closed Window rather than null), so the caller can say so
- * instead of appearing to do nothing.
- */
-export function printJson(text, title = "JSON") {
-  const win = window.open("", "_blank");
-  if (!win || win.closed || typeof win.closed === "undefined") return false;
-  // Always the light token palette: this is going onto paper, whatever
-  // theme the app itself is in.
-  win.document.write(`<!doctype html>
-<html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
-  body { margin: 24px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  h1 { font-family: system-ui, sans-serif; font-size: 13px; font-weight: 600; color: #374151; margin: 0 0 12px; }
-  pre { font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin: 0; }
-  .json-tok-key { color: #7c3aed; }
-  .json-tok-str { color: #047857; }
-  .json-tok-lit { color: #b45309; }
-  .json-tok-num { color: #1d4ed8; }
-  @page { margin: 12mm; }
-</style></head><body>
-  <h1>${escapeHtml(title)}</h1>
-  <pre>${highlightJson(escapeHtml(text))}</pre>
-</body></html>`);
-  win.document.close();
-  win.focus();
-  win.print();
-  return true;
-}

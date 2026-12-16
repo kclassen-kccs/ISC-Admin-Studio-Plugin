@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf } from "./pdfUtils";
 
 // Printouts for a source's Accounts and Entitlements tabs (Source detail).
 // Each is one landscape document: a header naming the source, tenant, time
@@ -69,7 +69,7 @@ export function printSourceAccountsPdf({ tenant, sourceName, accounts, query }) 
     margin: { left: 14, right: 14, bottom: 14 },
   });
   footer(doc, `${sourceName || "Source"} — accounts`);
-  return openPdfOrDownload(doc, `${safeFile(sourceName)}_accounts_${filenameStamp(new Date())}.pdf`);
+  return downloadPdf(doc, `${safeFile(sourceName)}_accounts_${filenameStamp(new Date())}.pdf`);
 }
 
 /**
@@ -104,5 +104,5 @@ export function printSourceEntitlementsPdf({ tenant, sourceName, entitlements, q
     margin: { left: 14, right: 14, bottom: 14 },
   });
   footer(doc, `${sourceName || "Source"} — entitlements`);
-  return openPdfOrDownload(doc, `${safeFile(sourceName)}_entitlements_${filenameStamp(new Date())}.pdf`);
+  return downloadPdf(doc, `${safeFile(sourceName)}_entitlements_${filenameStamp(new Date())}.pdf`);
 }

@@ -753,9 +753,6 @@ export default function EntitlementDetailPage() {
       ]);
       return printEntitlementPdf({ tenant, entitlement: data, members, totalMembers, roles, accessProfiles, applications, segments });
     },
-    onSuccess: (opened) => {
-      if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
-    },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
 
@@ -788,7 +785,7 @@ export default function EntitlementDetailPage() {
               <IconButton icon={Pencil} title="Edit name, description, owner, requestable & privilege level" onClick={() => setEditOpen(true)} />
               <IconButton
                 icon={Printer}
-                title="Print"
+                title="Download PDF"
                 onClick={() => printEntitlement.mutate()}
                 loading={printEntitlement.isPending}
               />

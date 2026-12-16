@@ -125,9 +125,8 @@ export default function IscSegmentsPage() {
   const [printMenuOpen, setPrintMenuOpen] = useState(false);
   const printTargets = selected.size > 0 ? list.filter((s) => selected.has(s.id)) : list;
   const printSearchQuery = selected.size > 0 ? undefined : debouncedSearch || undefined;
-  const afterPrint = (opened) => {
+  const afterPrint = () => {
     setPrintMenuOpen(false);
-    if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
   };
   const printList = useMutation({
     mutationFn: async () => printIscSegmentsListPdf({ tenant: getCredentials()?.tenant, segments: printTargets, searchQuery: printSearchQuery }),
@@ -167,7 +166,7 @@ export default function IscSegmentsPage() {
             <div className="relative">
               <IconButton
                 icon={Printer}
-                title={selected.size > 0 ? `Print ${selected.size} selected` : "Print segments"}
+                title={selected.size > 0 ? `Download PDF of ${selected.size} selected` : "Download PDF of segments"}
                 onClick={() => setPrintMenuOpen((v) => !v)}
                 disabled={printPending}
               />
@@ -247,7 +246,7 @@ export default function IscSegmentsPage() {
                 actions={[
                   { icon: Power, title: `Activate (${selected.size})`, onClick: () => bulkSetActive.mutate(true), loading: bulkSetActive.isPending && bulkSetActive.variables === true, disabled: busy },
                   { icon: PowerOff, title: `Deactivate (${selected.size})`, onClick: () => bulkSetActive.mutate(false), loading: bulkSetActive.isPending && bulkSetActive.variables === false, disabled: busy },
-                  { icon: Printer, title: `Print Detail for Selected (${selected.size})`, onClick: () => printDetail.mutate(), loading: printDetail.isPending, disabled: busy || printPending },
+                  { icon: Printer, title: `Download Detail PDF for Selected (${selected.size})`, onClick: () => printDetail.mutate(), loading: printDetail.isPending, disabled: busy || printPending },
                   { icon: Trash2, title: `Delete Selected Segments (${selected.size})`, onClick: () => setConfirmOpen(true), disabled: busy, danger: true },
                 ]}
               />

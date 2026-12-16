@@ -441,7 +441,7 @@ export function CertificationRunDetailPage() {
   // campaign's members and access, so it fetches the full record first.
   const printSummary = useMutation({
     mutationFn: async () => {
-      if (!printCertificationRunSummaryPdf({ tenant, run })) toast("Pop-up blocked — downloaded the PDF instead");
+      printCertificationRunSummaryPdf({ tenant, run });
     },
     onSettled: () => setPrintMenuOpen(false),
     onError: (err) => toast.error(err.message),
@@ -449,7 +449,7 @@ export function CertificationRunDetailPage() {
   const printDetail = useMutation({
     mutationFn: async () => {
       const full = await getCertificationRun(id, { full: true });
-      if (!printCertificationRunDetailPdf({ tenant, run: full })) toast("Pop-up blocked — downloaded the PDF instead");
+      printCertificationRunDetailPdf({ tenant, run: full });
     },
     onSettled: () => setPrintMenuOpen(false),
     onError: (err) => toast.error(err.response?.data?.error || err.message),
@@ -512,7 +512,7 @@ export function CertificationRunDetailPage() {
               )}
               <IconButton
                 icon={Printer}
-                title="Print certification campaigns"
+                title="Download PDF of certification campaigns"
                 onClick={() => setPrintMenuOpen((v) => !v)}
                 loading={printPending}
                 disabled={printPending || results.length === 0}
@@ -739,7 +739,7 @@ export function CertificationCampaignDetailPage() {
 
   const print = useMutation({
     mutationFn: async () => {
-      if (!printCertificationCampaignPdf({ tenant, run, campaign })) toast("Pop-up blocked — downloaded the PDF instead");
+      printCertificationCampaignPdf({ tenant, run, campaign });
     },
     onError: (err) => toast.error(err.message),
   });
@@ -763,7 +763,7 @@ export function CertificationCampaignDetailPage() {
               {campaign.campaignId && (
                 <IconButton icon={RefreshCw} title="Refresh ISC status" onClick={() => syncStatus.mutate()} loading={syncStatus.isPending} />
               )}
-              <IconButton icon={Printer} title="Print this campaign" onClick={() => print.mutate()} loading={print.isPending} />
+              <IconButton icon={Printer} title="Download PDF of this campaign" onClick={() => print.mutate()} loading={print.isPending} />
             </div>
           )
         }

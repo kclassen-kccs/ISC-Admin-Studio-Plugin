@@ -507,9 +507,8 @@ export default function ParametersPage() {
       fields: describeFields(p, spec),
     };
   };
-  const afterPrint = (opened) => {
+  const afterPrint = () => {
     setPrintMenuOpen(false);
-    if (!opened) toast("Pop-up blocked — downloaded the PDF instead");
   };
   const printList = () => afterPrint(printParametersListPdf({ tenant: getCredentials()?.tenant, rows: printTargets.map(toRow), searchQuery: printSearchQuery }));
   const printDetail = () => afterPrint(printParametersDetailPdf({ tenant: getCredentials()?.tenant, rows: printTargets.map(toRow), searchQuery: printSearchQuery }));
@@ -546,7 +545,7 @@ export default function ParametersPage() {
             <IconButton icon={Plus} title="New Parameter" onClick={() => setCreateOpen(true)} disabled={categories.length === 0} />
             {list.length > 0 && (
               <div className="relative">
-                <IconButton icon={Printer} title={selected.size > 0 ? `Print ${selected.size} selected` : "Print parameters"} onClick={() => setPrintMenuOpen((v) => !v)} />
+                <IconButton icon={Printer} title={selected.size > 0 ? `Download PDF of ${selected.size} selected` : "Download PDF of parameters"} onClick={() => setPrintMenuOpen((v) => !v)} />
                 {printMenuOpen && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setPrintMenuOpen(false)} />
@@ -602,7 +601,7 @@ export default function ParametersPage() {
               <SelectionActionBar
                 count={selected.size}
                 actions={[
-                  { icon: Printer, title: `Print Detail for Selected (${selected.size})`, onClick: printDetail },
+                  { icon: Printer, title: `Download Detail PDF for Selected (${selected.size})`, onClick: printDetail },
                   { icon: Trash2, title: `Delete Selected Parameters (${selected.size})`, onClick: () => setConfirmOpen(true), danger: true },
                 ]}
               />

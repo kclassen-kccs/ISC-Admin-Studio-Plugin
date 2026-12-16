@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { ChevronRight, ChevronDown, Plus, Trash2, Copy, Undo2, Redo2, ClipboardPaste, Search, Printer } from "lucide-react";
 import toast from "react-hot-toast";
-import { JsonEditSurface, JsonFindReplaceBar, useJsonFind, jsonParseError, printJson } from "./JsonEditor";
+import { JsonEditSurface, JsonFindReplaceBar, useJsonFind, jsonParseError } from "./JsonEditor";
+import { downloadJsonPdf } from "../lib/exportJsonPdf";
 import { getJsonEditMode } from "../lib/jsonEditMode";
 import { handleBracketKey, JSON_QUOTES } from "../lib/bracketPairs";
 import { JsonAiFix } from "./JsonAiFix";
@@ -429,10 +430,8 @@ export function JsonEditTabs({ text, onChange, minHeight = "200px", readOnlyKeys
           </button>
           <button
             type="button"
-            title="Print JSON"
-            onClick={() => {
-              if (!printJson(text, title)) toast.error("Pop-up blocked — allow pop-ups to print.");
-            }}
+            title="Download JSON as PDF"
+            onClick={() => downloadJsonPdf(text, title)}
             className="text-gray-400 hover:text-gray-600"
           >
             <Printer size={13} />

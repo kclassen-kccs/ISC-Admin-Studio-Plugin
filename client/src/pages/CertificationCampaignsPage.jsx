@@ -181,9 +181,7 @@ export default function CertificationCampaignsPage() {
 
   const printList = useMutation({
     mutationFn: async () => {
-      if (!printCampaignListPdf({ tenant, groups, title: debouncedSearch ? `Certification Campaigns — "${debouncedSearch}"` : "Certification Campaigns" })) {
-        toast("Pop-up blocked — downloaded the PDF instead");
-      }
+      printCampaignListPdf({ tenant, groups, title: debouncedSearch ? `Certification Campaigns — "${debouncedSearch}"` : "Certification Campaigns" });
     },
     onError: (err) => toast.error(err.message),
   });
@@ -197,7 +195,7 @@ export default function CertificationCampaignsPage() {
         full.push(await getCampaign(c.id));
         try { items[c.id] = await listCampaignReviewItems(c.id); } catch { items[c.id] = []; }
       }
-      if (!printCampaignsDetailPdf({ tenant, campaigns: full, reviewItemsById: items })) toast("Pop-up blocked — downloaded the PDF instead");
+      printCampaignsDetailPdf({ tenant, campaigns: full, reviewItemsById: items });
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message),
   });
@@ -225,7 +223,7 @@ export default function CertificationCampaignsPage() {
             <IconButton icon={RefreshCw} title="Refresh" onClick={() => refetch()} loading={isFetching && !isLoading} />
             <IconButton
               icon={Printer}
-              title="Print campaign list"
+              title="Download PDF of campaign list"
               onClick={() => printList.mutate()}
               loading={printList.isPending}
               disabled={list.length === 0}
@@ -319,7 +317,7 @@ export default function CertificationCampaignsPage() {
                   },
                   {
                     icon: Printer,
-                    title: `Print Detail for Selected (${selected.size})`,
+                    title: `Download Detail PDF for Selected (${selected.size})`,
                     onClick: () => printSelected.mutate(),
                     loading: printSelected.isPending,
                     disabled: printSelected.isPending,
@@ -617,7 +615,7 @@ export function CampaignDetailPage() {
     mutationFn: async () => {
       let rows = reviewItems.data;
       if (!rows) { try { rows = await listCampaignReviewItems(id); } catch { rows = []; } }
-      if (!printCampaignsDetailPdf({ tenant, campaigns: [c], reviewItemsById: { [c.id]: rows } })) toast("Pop-up blocked — downloaded the PDF instead");
+      printCampaignsDetailPdf({ tenant, campaigns: [c], reviewItemsById: { [c.id]: rows } });
     },
     onError: (err) => toast.error(err.message),
   });
@@ -636,7 +634,7 @@ export function CampaignDetailPage() {
                 <IconButton icon={Play} title="Start this campaign" onClick={() => setStartConfirm(true)} loading={start.isPending} />
               )}
               <IconButton icon={RefreshCw} title="Refresh" onClick={() => { refetch(); if (reviewItems.data) reviewItems.refetch(); }} loading={isFetching && !isLoading} />
-              <IconButton icon={Printer} title="Print this campaign" onClick={() => print.mutate()} loading={print.isPending} />
+              <IconButton icon={Printer} title="Download PDF of this campaign" onClick={() => print.mutate()} loading={print.isPending} />
               <IconButton
                 icon={Trash2}
                 title="Delete this campaign"

@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, openPdfOrDownload } from "./pdfUtils";
+import { filenameStamp, PDF_GREY_HEAD as GREY_HEAD, downloadPdf } from "./pdfUtils";
 
 export function autoConvertPdfFilename(tenant) {
   return `${tenant || "tenant"}_auto-convert-log_${filenameStamp(new Date())}.pdf`;
@@ -59,15 +59,10 @@ function buildAutoConvertPdf({ tenant, entries, startedAt, options, cancelled })
   return doc;
 }
 
-/**
- * Opens the change log PDF in a new tab with the print dialog already
- * triggered. Popup blockers can stop the window opening, so fall back to
- * downloading rather than appearing to do nothing.
- */
+/** Downloads the change log PDF for printing. */
 export function printAutoConvertPdf({ tenant, entries, startedAt, options, cancelled }) {
   const doc = buildAutoConvertPdf({ tenant, entries, startedAt, options, cancelled });
-  doc.autoPrint();
-  return openPdfOrDownload(doc, autoConvertPdfFilename(tenant));
+  return downloadPdf(doc, autoConvertPdfFilename(tenant));
 }
 
 /**
